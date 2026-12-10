@@ -1,0 +1,120 @@
+{
+ "gross_notional": {
+  "count": 695.0,
+  "mean": 1039177.0,
+  "std": 272042.0,
+  "min": 482242.0,
+  "25%": 882593.0,
+  "50%": 1016550.0,
+  "75%": 1176586.0,
+  "max": 2145626.0
+ },
+ "long_notional": {
+  "count": 695.0,
+  "mean": 483016.0,
+  "std": 129264.0,
+  "min": 170407.0,
+  "25%": 426902.0,
+  "50%": 490299.0,
+  "75%": 565424.0,
+  "max": 759098.0
+ },
+ "short_notional": {
+  "count": 695.0,
+  "mean": -556161.0,
+  "std": 154229.0,
+  "min": -1450097.0,
+  "25%": -610135.0,
+  "50%": -531352.0,
+  "75%": -442368.0,
+  "max": -308979.0
+ },
+ "n_positions": {
+  "count": 695.0,
+  "mean": 21.2,
+  "std": 1.2,
+  "min": 20.0,
+  "25%": 20.0,
+  "50%": 21.0,
+  "75%": 22.0,
+  "max": 24.0
+ },
+ "equity_min": -283448.96262976155,
+ "funding_columns": [
+  "ts",
+  "symbol",
+  "position",
+  "mark",
+  "mark_stale",
+  "funding_rate",
+  "cashflow",
+  "date"
+ ],
+ "funding_head": [
+  {
+   "ts": "2025-10-24 01:00:00+00:00",
+   "symbol": "0GUSDT",
+   "position": -13137.749718746578,
+   "mark": 1.7404,
+   "mark_stale": false,
+   "funding_rate": -0.0010172,
+   "cashflow": -23.258216571807257,
+   "date": "2025-10-24"
+  },
+  {
+   "ts": "2025-10-24 02:00:00+00:00",
+   "symbol": "0GUSDT",
+   "position": -13137.749718746578,
+   "mark": 1.7432,
+   "mark_stale": false,
+   "funding_rate": -0.00075833,
+   "cashflow": -17.367065354119237,
+   "date": "2025-10-24"
+  },
+  {
+   "ts": "2025-10-24 03:00:00+00:00",
+   "symbol": "0GUSDT",
+   "position": -13137.749718746578,
+   "mark": 1.7287,
+   "mark_stale": false,
+   "funding_rate": -0.00064467,
+   "cashflow": -14.641247315304396,
+   "date": "2025-10-24"
+  }
+ ],
+ "funding_by_symbol_top_paid": {
+  "MYXUSDT": -436638.0,
+  "FUNUSDT": -24554.0,
+  "AIAUSDT": -21252.0,
+  "RAREUSDT": -8955.0,
+  "UXLINKUSDT": -7830.0,
+  "HYPERUSDT": -7643.0,
+  "BIOUSDT": -7498.0,
+  "TIAUSDT": -7270.0,
+  "REEFUSDT": -7267.0,
+  "0GUSDT": -6181.0,
+  "BTCUSDT": -5630.0,
+  "ETHUSDT": -5496.0
+ },
+ "funding_by_symbol_top_recv": {
+  "MEWUSDT": 2562.0,
+  "1000PEPEUSDT": 6429.0,
+  "1000BONKUSDT": 6483.0,
+  "WIFUSDT": 6764.0,
+  "BNXUSDT": 7686.0
+ },
+ "funding_by_side": {
+  "sum": {
+   "long": -67890.0,
+   "short": -498898.0
+  },
+  "count": {
+   "long": 23511,
+   "short": 39145
+  }
+ },
+ "funding_by_year": {
+  "2024": -2044.0,
+  "2025": -564744.0
+ }
+}

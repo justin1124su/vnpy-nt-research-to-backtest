@@ -1,0 +1,3 @@
+[workspace]
+members = ["crates/vnpy_nt_core"]
+resolver = "2"

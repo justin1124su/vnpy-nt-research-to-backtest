@@ -1,0 +1,111 @@
+{
+  "cards": {
+    "mom_20": {
+      "name": "mom_20",
+      "expression": "close / ts_delay(close, 20) - 1",
+      "description": "20 日動能",
+      "inputs": [
+        "close"
+      ],
+      "lag_bars": 0,
+      "horizon_bars": 1,
+      "stationarity": null,
+      "expression_sha256": "d57c41f6010a468f060fcc18c672ba15022b6ebf3f1a7b059d854157e8715c04",
+      "created_at": "2026-12-10T15:13:44.500779+00:00",
+      "perturbation": {
+        "passed": true,
+        "checked_at": "2026-12-10T15:35:23.942268+00:00",
+        "cutoffs": [
+          "2023-12-22T00:00:00+00:00",
+          "2024-12-11T00:00:00+00:00"
+        ],
+        "mismatches": 0,
+        "expression_sha256": "d57c41f6010a468f060fcc18c672ba15022b6ebf3f1a7b059d854157e8715c04",
+        "columns": [
+          "close"
+        ]
+      }
+    },
+    "rev_5": {
+      "name": "rev_5",
+      "expression": "-(close / ts_delay(close, 5) - 1)",
+      "description": "5 日反轉",
+      "inputs": [
+        "close"
+      ],
+      "lag_bars": 0,
+      "horizon_bars": 1,
+      "stationarity": null,
+      "expression_sha256": "da41434d28c0f61e91ca5b78d93a176057765606fd64fbe979254733fe4e706f",
+      "created_at": "2026-12-10T15:13:46.088393+00:00",
+      "perturbation": {
+        "passed": true,
+        "checked_at": "2026-12-10T15:35:25.519977+00:00",
+        "cutoffs": [
+          "2023-12-22T00:00:00+00:00",
+          "2024-12-11T00:00:00+00:00"
+        ],
+        "mismatches": 0,
+        "expression_sha256": "da41434d28c0f61e91ca5b78d93a176057765606fd64fbe979254733fe4e706f",
+        "columns": [
+          "close"
+        ]
+      }
+    },
+    "vol_20": {
+      "name": "vol_20",
+      "expression": "ts_std(close / ts_delay(close, 1) - 1, 20)",
+      "description": "20 日報酬波動",
+      "inputs": [
+        "close"
+      ],
+      "lag_bars": 0,
+      "horizon_bars": 1,
+      "stationarity": null,
+      "expression_sha256": "1fa700afaf60635f31f1699488e47f20be2757a9720321fb9b80e684810da146",
+      "created_at": "2026-12-10T15:13:47.719133+00:00",
+      "perturbation": {
+        "passed": true,
+        "checked_at": "2026-12-10T15:35:27.150270+00:00",
+        "cutoffs": [
+          "2023-12-22T00:00:00+00:00",
+          "2024-12-11T00:00:00+00:00"
+        ],
+        "mismatches": 0,
+        "expression_sha256": "1fa700afaf60635f31f1699488e47f20be2757a9720321fb9b80e684810da146",
+        "columns": [
+          "close"
+        ]
+      }
+    },
+    "vwap_dev": {
+      "name": "vwap_dev",
+      "expression": "close / vwap - 1",
+      "description": "收盤相對 VWAP 偏離",
+      "inputs": [
+        "close",
+        "vwap"
+      ],
+      "lag_bars": 0,
+      "horizon_bars": 1,
+      "stationarity": null,
+      "expression_sha256": "73b92c702b92d4c56bc94eb38b43880ccd449e5332efe71dfdd9fe44754319be",
+      "created_at": "2026-12-10T15:13:49.303904+00:00",
+      "perturbation": {
+        "passed": true,
+        "checked_at": "2026-12-10T15:35:29.254324+00:00",
+        "cutoffs": [
+          "2023-12-22T00:00:00+00:00",
+          "2024-12-11T00:00:00+00:00"
+        ],
+        "mismatches": 0,
+        "expression_sha256": "73b92c702b92d4c56bc94eb38b43880ccd449e5332efe71dfdd9fe44754319be",
+        "columns": [
+          "close",
+          "vwap",
+          "close+vwap"
+        ]
+      }
+    }
+  }
+}

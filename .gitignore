@@ -1,0 +1,11 @@
+.venv/
+target/
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.py[cod]
+*.so
+*.whl
+*.parquet
+*.db
+data/

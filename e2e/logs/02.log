@@ -1,0 +1,674 @@
+[23:34:42] load per-symbol panels
+[23:35:00] rows 1d=609534 1h=14620338 funding=2632481 symbols=924
+[23:35:01] research 2023-01-02 00:00:00+00:00 -> 2025-12-01 00:00:00+00:00; holdout -> 2026-12-01T00:00:00+00:00
+[23:35:01] zero-volume bars masked as gaps: 23771 rows / 86 symbols
+[23:35:01] PIT universe
+[23:35:04] {"params": {"top_n": 50, "lookback": 30, "rebalance_every": 7, "exit_rank": 70, "min_history": 30}, "symbols_listed": 612, "symbols_ever_member": 234, "n_symbols_ever": 612, "n_delisted": 14, "mean_members": 48.35399061032864}
+[23:35:04] panel: Alpha158 + custom factors
+2026-12-10 23:35:05.375 | INFO | Logger | 开始计算表达式因子特征
+  0%|          | 0/159 [00:00<?, ?it/s]  1%|          | 1/159 [00:02<07:28,  2.84s/it]  2%|▏         | 3/159 [00:03<02:04,  1.25it/s]  3%|▎         | 4/159 [00:03<01:28,  1.76it/s]  4%|▍         | 6/159 [00:03<00:48,  3.13it/s]  6%|▌         | 9/159 [00:03<00:27,  5.50it/s]  7%|▋         | 11/159 [00:03<00:21,  7.01it/s]  8%|▊         | 13/159 [00:03<00:17,  8.53it/s]  9%|▉         | 15/159 [00:03<00:16,  8.97it/s] 11%|█         | 17/159 [00:04<00:13, 10.22it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 12%|█▏        | 19/159 [00:04<00:13, 10.09it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+ 13%|█▎        | 21/159 [00:04<00:15,  9.09it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+ 14%|█▍        | 23/159 [00:04<00:17,  7.97it/s] 16%|█▋        | 26/159 [00:05<00:13,  9.73it/s] 18%|█▊        | 28/159 [00:05<00:19,  6.70it/s] 26%|██▌       | 41/159 [00:05<00:05, 20.08it/s] 28%|██▊       | 45/159 [00:05<00:06, 18.65it/s] 30%|███       | 48/159 [00:06<00:06, 16.57it/s] 32%|███▏      | 51/159 [00:06<00:06, 16.76it/s] 34%|███▍      | 54/159 [00:06<00:07, 14.52it/s] 36%|███▌      | 57/159 [00:06<00:06, 15.33it/s] 37%|███▋      | 59/159 [00:06<00:06, 15.63it/s] 38%|███▊      | 61/159 [00:07<00:06, 15.37it/s] 40%|███▉      | 63/159 [00:07<00:05, 16.11it/s] 41%|████      | 65/159 [00:07<00:07, 12.45it/s] 42%|████▏     | 67/159 [00:07<00:07, 12.78it/s] 44%|████▍     | 70/159 [00:07<00:06, 14.79it/s] 45%|████▌     | 72/159 [00:07<00:05, 15.09it/s] 47%|████▋     | 74/159 [00:08<00:09,  8.84it/s] 48%|████▊     | 76/159 [00:08<00:09,  8.49it/s] 49%|████▉     | 78/159 [00:08<00:08,  9.24it/s] 51%|█████     | 81/159 [00:09<00:07, 10.24it/s] 52%|█████▏    | 83/159 [00:09<00:07, 10.46it/s] 53%|█████▎    | 85/159 [00:09<00:10,  6.93it/s] 55%|█████▍    | 87/159 [00:09<00:08,  8.35it/s] 56%|█████▌    | 89/159 [00:10<00:07,  9.74it/s] 61%|██████    | 97/159 [00:10<00:03, 17.78it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 62%|██████▏   | 99/159 [00:10<00:04, 14.27it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 64%|██████▎   | 101/159 [00:10<00:04, 12.28it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 65%|██████▍   | 103/159 [00:11<00:05,  9.37it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 67%|██████▋   | 107/159 [00:11<00:04, 11.41it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 69%|██████▊   | 109/159 [00:11<00:04, 10.26it/s] 70%|██████▉   | 111/159 [00:11<00:05,  9.38it/s] 71%|███████   | 113/159 [00:12<00:07,  5.88it/s] 80%|███████▉  | 127/159 [00:12<00:01, 18.59it/s] 83%|████████▎ | 132/159 [00:13<00:01, 13.59it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+ 86%|████████▌ | 136/159 [00:13<00:01, 12.49it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 87%|████████▋ | 139/159 [00:14<00:02,  9.08it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 89%|████████▉ | 142/159 [00:14<00:01,  8.91it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 91%|█████████ | 144/159 [00:15<00:02,  6.79it/s]100%|██████████| 159/159 [00:15<00:00, 10.29it/s]
+Feature calculation kmid_2 took: 0.023752689361572266 seconds | (close - open) / (high - low + 1e-12)
+Feature calculation ma_5 took: 0.1457819938659668 seconds | ts_mean(close, 5) / close
+Feature calculation rank_30 took: 0.16361427307128906 seconds | ts_rank(close, 30)
+Feature calculation sump_10 took: 0.09053921699523926 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 10) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 10) + 1e-12)
+Feature calculation ma_20 took: 0.23365044593811035 seconds | ts_mean(close, 20) / close
+Feature calculation rsv_5 took: 0.05457139015197754 seconds | (close - ts_min(low, 5)) / (ts_max(high, 5) - ts_min(low, 5) + 1e-12)
+Feature calculation sump_20 took: 0.10166144371032715 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 20) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 20) + 1e-12)
+Feature calculation roc_10 took: 0.02588939666748047 seconds | ts_delay(close, 10) / close
+Feature calculation qtld_60 took: 0.028039932250976562 seconds | ts_quantile(close, 60, 0.2) / close
+Feature calculation cntd_20 took: 0.6238870620727539 seconds | ts_mean(close > ts_delay(close, 1), 20) - ts_mean(close < ts_delay(close, 1), 20)
+Feature calculation ma_10 took: 0.21488285064697266 seconds | ts_mean(close, 10) / close
+Feature calculation rank_60 took: 0.1776745319366455 seconds | ts_rank(close, 60)
+Feature calculation sump_30 took: 0.09544229507446289 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 30) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 30) + 1e-12)
+Feature calculation ma_30 took: 0.29605627059936523 seconds | ts_mean(close, 30) / close
+Feature calculation rsv_10 took: 0.05227828025817871 seconds | (close - ts_min(low, 10)) / (ts_max(high, 10) - ts_min(low, 10) + 1e-12)
+Feature calculation sump_60 took: 0.0787343978881836 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 60) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 60) + 1e-12)
+Feature calculation std_5 took: 0.22423505783081055 seconds | ts_std(close, 5) / close
+Feature calculation rsv_20 took: 0.04728531837463379 seconds | (close - ts_min(low, 20)) / (ts_max(high, 20) - ts_min(low, 20) + 1e-12)
+Feature calculation sumn_5 took: 0.08167338371276855 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 5) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 5) + 1e-12)
+Feature calculation std_10 took: 0.2670149803161621 seconds | ts_std(close, 10) / close
+Feature calculation rsv_30 took: 0.047078609466552734 seconds | (close - ts_min(low, 30)) / (ts_max(high, 30) - ts_min(low, 30) + 1e-12)
+Feature calculation sumn_10 took: 0.09249448776245117 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 10) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 10) + 1e-12)
+Feature calculation ma_60 took: 0.43314671516418457 seconds | ts_mean(close, 60) / close
+Feature calculation rsv_60 took: 0.052338600158691406 seconds | (close - ts_min(low, 60)) / (ts_max(high, 60) - ts_min(low, 60) + 1e-12)
+Feature calculation sumn_20 took: 0.07729339599609375 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 20) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 20) + 1e-12)
+Feature calculation beta_5 took: 0.055687904357910156 seconds | ts_slope(close, 5) / close
+Feature calculation imax_5 took: 0.34321022033691406 seconds | ts_argmax(high, 5) / 5
+Feature calculation sumn_30 took: 0.07649087905883789 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 30) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 30) + 1e-12)
+Feature calculation beta_10 took: 0.053264617919921875 seconds | ts_slope(close, 10) / close
+Feature calculation imax_10 took: 0.34281158447265625 seconds | ts_argmax(high, 10) / 10
+Feature calculation sumn_60 took: 0.09217476844787598 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 60) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 60) + 1e-12)
+Feature calculation beta_30 took: 0.0648500919342041 seconds | ts_slope(close, 30) / close
+Feature calculation imax_60 took: 0.3934509754180908 seconds | ts_argmax(high, 60) / 60
+Feature calculation sumd_10 took: 0.13002943992614746 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 10) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 10)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 10) + 1e-12)
+Feature calculation beta_20 took: 0.05733752250671387 seconds | ts_slope(close, 20) / close
+Feature calculation imax_20 took: 0.40560150146484375 seconds | ts_argmax(high, 20) / 20
+Feature calculation sumd_5 took: 0.14251255989074707 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 5) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 5)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 5) + 1e-12)
+Feature calculation roc_30 took: 0.031109094619750977 seconds | ts_delay(close, 30) / close
+Feature calculation rank_10 took: 0.15460753440856934 seconds | ts_rank(close, 10)
+Feature calculation cntd_60 took: 1.1719903945922852 seconds | ts_mean(close > ts_delay(close, 1), 60) - ts_mean(close < ts_delay(close, 1), 60)
+Feature calculation roc_20 took: 0.03583788871765137 seconds | ts_delay(close, 20) / close
+Feature calculation rank_5 took: 0.15217113494873047 seconds | ts_rank(close, 5)
+Feature calculation cntd_30 took: 0.7690353393554688 seconds | ts_mean(close > ts_delay(close, 1), 30) - ts_mean(close < ts_delay(close, 1), 30)
+Feature calculation std_20 took: 0.4158923625946045 seconds | ts_std(close, 20) / close
+Feature calculation imax_30 took: 0.4996464252471924 seconds | ts_argmax(high, 30) / 30
+Feature calculation sumd_20 took: 0.13847684860229492 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 20) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 20)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 20) + 1e-12)
+Feature calculation beta_60 took: 0.07590842247009277 seconds | ts_slope(close, 60) / close
+Feature calculation imin_5 took: 0.34259772300720215 seconds | ts_argmin(low, 5) / 5
+Feature calculation sumd_30 took: 0.12472867965698242 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 30) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 30)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 30) + 1e-12)
+Feature calculation rsqr_5 took: 0.0470738410949707 seconds | ts_rsquare(close, 5)
+Feature calculation imin_10 took: 0.3359651565551758 seconds | ts_argmin(low, 10) / 10
+Feature calculation sumd_60 took: 0.1114189624786377 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 60) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 60)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 60) + 1e-12)
+Feature calculation std_30 took: 0.5409467220306396 seconds | ts_std(close, 30) / close
+Feature calculation imin_20 took: 0.38051509857177734 seconds | ts_argmin(low, 20) / 20
+Feature calculation vma_5 took: 0.15926527976989746 seconds | ts_mean(volume, 5) / (volume + 1e-12)
+Feature calculation rsqr_10 took: 0.05439639091491699 seconds | ts_rsquare(close, 10)
+Feature calculation imin_30 took: 0.36681556701660156 seconds | ts_argmin(low, 30) / 30
+Feature calculation vma_10 took: 0.20275330543518066 seconds | ts_mean(volume, 10) / (volume + 1e-12)
+Feature calculation rsqr_20 took: 0.0628201961517334 seconds | ts_rsquare(close, 20)
+Feature calculation imin_60 took: 0.3800060749053955 seconds | ts_argmin(low, 60) / 60
+Feature calculation vma_20 took: 0.2570502758026123 seconds | ts_mean(volume, 20) / (volume + 1e-12)
+Feature calculation resi_20 took: 0.05952024459838867 seconds | ts_resi(close, 20) / close
+Feature calculation corr_5 took: 0.06526803970336914 seconds | ts_corr(close, ts_log(volume + 1), 5)
+Feature calculation vma_30 took: 0.32959938049316406 seconds | ts_mean(volume, 30) / (volume + 1e-12)
+Feature calculation rsqr_30 took: 0.0792238712310791 seconds | ts_rsquare(close, 30)
+Feature calculation imxd_5 took: 0.6534841060638428 seconds | (ts_argmax(high, 5) - ts_argmin(low, 5)) / 5
+Feature calculation vstd_5 took: 0.2541484832763672 seconds | ts_std(volume, 5) / (volume + 1e-12)
+Feature calculation resi_60 took: 0.08306241035461426 seconds | ts_resi(close, 60) / close
+Feature calculation corr_20 took: 0.07509803771972656 seconds | ts_corr(close, ts_log(volume + 1), 20)
+Feature calculation vstd_10 took: 0.32590198516845703 seconds | ts_std(volume, 10) / (volume + 1e-12)
+Feature calculation resi_30 took: 0.06456208229064941 seconds | ts_resi(close, 30) / close
+Feature calculation corr_10 took: 0.07714438438415527 seconds | ts_corr(close, ts_log(volume + 1), 10)
+Feature calculation vma_60 took: 0.5651876926422119 seconds | ts_mean(volume, 60) / (volume + 1e-12)
+Feature calculation kup_2 took: 0.048984527587890625 seconds | (high - ts_greater(open, close)) / (high - low + 1e-12)
+Feature calculation max_5 took: 0.022197246551513672 seconds | ts_max(high, 5) / close
+Feature calculation corr_30 took: 0.0621492862701416 seconds | ts_corr(close, ts_log(volume + 1), 30)
+Feature calculation vstd_20 took: 0.49260997772216797 seconds | ts_std(volume, 20) / (volume + 1e-12)
+Feature calculation max_60 took: 0.03202056884765625 seconds | ts_max(high, 60) / close
+Feature calculation cord_20 took: 0.10503959655761719 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 20)
+Feature calculation vsump_5 took: 0.08810186386108398 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 5) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 5) + 1e-12)
+Feature calculation kmid took: 0.018845319747924805 seconds | (close - open) / open
+Feature calculation resi_5 took: 0.04591727256774902 seconds | ts_resi(close, 5) / close
+Feature calculation imxd_20 took: 0.7490823268890381 seconds | (ts_argmax(high, 20) - ts_argmin(low, 20)) / 20
+Feature calculation wvma_5 took: 0.4866929054260254 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 5) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 5) + 1e-12)
+Feature calculation min_5 took: 0.029707670211791992 seconds | ts_min(low, 5) / close
+Feature calculation cord_30 took: 0.12105321884155273 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 30)
+Feature calculation vsump_10 took: 0.08149981498718262 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 10) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 10) + 1e-12)
+Feature calculation kup took: 0.053864240646362305 seconds | (high - ts_greater(open, close)) / open
+Feature calculation rsqr_60 took: 0.09381699562072754 seconds | ts_rsquare(close, 60)
+Feature calculation imxd_10 took: 0.7415947914123535 seconds | (ts_argmax(high, 10) - ts_argmin(low, 10)) / 10
+Feature calculation vstd_30 took: 0.5587165355682373 seconds | ts_std(volume, 30) / (volume + 1e-12)
+Feature calculation min_10 took: 0.03298521041870117 seconds | ts_min(low, 10) / close
+Feature calculation cord_60 took: 0.09901213645935059 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 60)
+Feature calculation vsump_20 took: 0.08249807357788086 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 20) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 20) + 1e-12)
+Feature calculation std_60 took: 0.861419677734375 seconds | ts_std(close, 60) / close
+Feature calculation imxd_30 took: 0.7169394493103027 seconds | (ts_argmax(high, 30) - ts_argmin(low, 30)) / 30
+Feature calculation wvma_10 took: 0.607032299041748 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 10) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 10) + 1e-12)
+Feature calculation min_20 took: 0.029763221740722656 seconds | ts_min(low, 20) / close
+Feature calculation cntp_5 took: 0.21258306503295898 seconds | ts_mean(close > ts_delay(close, 1), 5)
+Feature calculation vsump_30 took: 0.07314777374267578 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 30) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 30) + 1e-12)
+Feature calculation klow took: 0.04611945152282715 seconds | (ts_less(open, close) - low) / open
+Feature calculation min_30 took: 0.02366471290588379 seconds | ts_min(low, 30) / close
+Feature calculation cntp_10 took: 0.2610445022583008 seconds | ts_mean(close > ts_delay(close, 1), 10)
+Feature calculation vsump_60 took: 0.09073519706726074 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 60) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 60) + 1e-12)
+Feature calculation max_10 took: 0.030036449432373047 seconds | ts_max(high, 10) / close
+Feature calculation corr_60 took: 0.0768594741821289 seconds | ts_corr(close, ts_log(volume + 1), 60)
+Feature calculation vstd_60 took: 1.0162363052368164 seconds | ts_std(volume, 60) / (volume + 1e-12)
+Feature calculation max_20 took: 0.028049707412719727 seconds | ts_max(high, 20) / close
+Feature calculation cord_5 took: 0.11182427406311035 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 5)
+Feature calculation wvma_20 took: 0.8094463348388672 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 20) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 20) + 1e-12)
+Feature calculation min_60 took: 0.029715538024902344 seconds | ts_min(low, 60) / close
+Feature calculation cntp_20 took: 0.2886388301849365 seconds | ts_mean(close > ts_delay(close, 1), 20)
+Feature calculation vsumn_5 took: 0.09721755981445312 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 5) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 5) + 1e-12)
+Feature calculation ksft took: 0.015755414962768555 seconds | (close * 2 - high - low) / open
+Feature calculation cntp_30 took: 0.3784804344177246 seconds | ts_mean(close > ts_delay(close, 1), 30)
+Feature calculation vsumn_10 took: 0.08435988426208496 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 10) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 10) + 1e-12)
+Feature calculation qtlu_5 took: 0.029721498489379883 seconds | ts_quantile(close, 5, 0.8) / close
+Feature calculation qtlu_20 took: 0.023193836212158203 seconds | ts_quantile(close, 20, 0.8) / close
+Feature calculation cntn_5 took: 0.23874807357788086 seconds | ts_mean(close < ts_delay(close, 1), 5)
+Feature calculation vsumn_20 took: 0.0950465202331543 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 20) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 20) + 1e-12)
+Feature calculation max_30 took: 0.02936267852783203 seconds | ts_max(high, 30) / close
+Feature calculation cord_10 took: 0.10425162315368652 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 10)
+Feature calculation wvma_30 took: 1.049600601196289 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 30) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 30) + 1e-12)
+Feature calculation ksft_2 took: 0.01827216148376465 seconds | (close * 2 - high - low) / (high - low + 1e-12)
+Feature calculation qtlu_30 took: 0.028183937072753906 seconds | ts_quantile(close, 30, 0.8) / close
+Feature calculation cntn_10 took: 0.23204350471496582 seconds | ts_mean(close < ts_delay(close, 1), 10)
+Feature calculation vsumn_30 took: 0.08171772956848145 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 30) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 30) + 1e-12)
+Feature calculation klow_2 took: 0.04447340965270996 seconds | ((ts_less(open, close) - low) / (high - low + 1e-12))
+Feature calculation qtlu_10 took: 0.019127845764160156 seconds | ts_quantile(close, 10, 0.8) / close
+Feature calculation cntp_60 took: 0.5647690296173096 seconds | ts_mean(close > ts_delay(close, 1), 60)
+Feature calculation vsumn_60 took: 0.07995080947875977 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 60) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 60) + 1e-12)
+Feature calculation klen took: 0.01806926727294922 seconds | (high - low) / open
+Feature calculation open_0 took: 0.0015575885772705078 seconds | open / close
+Feature calculation qtlu_60 took: 0.029061317443847656 seconds | ts_quantile(close, 60, 0.8) / close
+Feature calculation cntn_20 took: 0.3705270290374756 seconds | ts_mean(close < ts_delay(close, 1), 20)
+Feature calculation vsumd_5 took: 0.1182405948638916 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 5) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 5)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 5) + 1e-12)
+Feature calculation high_0 took: 0.01318979263305664 seconds | high / close
+Feature calculation qtld_5 took: 0.027543306350708008 seconds | ts_quantile(close, 5, 0.2) / close
+Feature calculation cntn_30 took: 0.4209296703338623 seconds | ts_mean(close < ts_delay(close, 1), 30)
+Feature calculation vsumd_10 took: 0.12997174263000488 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 10) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 10)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 10) + 1e-12)
+Feature calculation vwap_0 took: 0.01379084587097168 seconds | vwap / close
+Feature calculation qtld_20 took: 0.031160831451416016 seconds | ts_quantile(close, 20, 0.2) / close
+Feature calculation cntd_5 took: 0.39412379264831543 seconds | ts_mean(close > ts_delay(close, 1), 5) - ts_mean(close < ts_delay(close, 1), 5)
+Feature calculation vsumd_20 took: 0.11834526062011719 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 20) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 20)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 20) + 1e-12)
+Feature calculation roc_60 took: 0.025791168212890625 seconds | ts_delay(close, 60) / close
+Feature calculation rank_20 took: 0.18267273902893066 seconds | ts_rank(close, 20)
+Feature calculation sump_5 took: 0.0946507453918457 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 5) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 5) + 1e-12)
+Feature calculation vsumd_30 took: 0.08851146697998047 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 30) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 30)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 30) + 1e-12)
+Feature calculation low_0 took: 0.013185977935791016 seconds | low / close
+Feature calculation qtld_10 took: 0.029909133911132812 seconds | ts_quantile(close, 10, 0.2) / close
+Feature calculation cntn_60 took: 0.5987894535064697 seconds | ts_mean(close < ts_delay(close, 1), 60)
+Feature calculation vsumd_60 took: 0.09788942337036133 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 60) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 60)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 60) + 1e-12)
+Feature calculation resi_10 took: 0.06058931350708008 seconds | ts_resi(close, 10) / close
+Feature calculation imxd_60 took: 0.7452659606933594 seconds | (ts_argmax(high, 60) - ts_argmin(low, 60)) / 60
+Feature calculation wvma_60 took: 1.59535813331604 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 60) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 60) + 1e-12)
+Feature calculation roc_5 took: 0.026481151580810547 seconds | ts_delay(close, 5) / close
+Feature calculation qtld_30 took: 0.023851871490478516 seconds | ts_quantile(close, 30, 0.2) / close
+Feature calculation cntd_10 took: 0.4618973731994629 seconds | ts_mean(close > ts_delay(close, 1), 10) - ts_mean(close < ts_delay(close, 1), 10)
+Feature calculation label took: 0.032085418701171875 seconds | ts_delay(close, -3) / ts_delay(close, -1) - 1
+2026-12-10 23:35:21.593 | INFO | Logger | 开始合并结果数据因子特征
+0it [00:00, ?it/s]0it [00:00, ?it/s]
+[23:35:23] panel rows=171657 features=162 member_rows=51497
+[23:35:23] factor registry + perturbation checks + factor_report
+[23:35:25] mom_20: passed=True rank_ic_h1=-0.0157
+[23:35:26] rev_5: passed=True rank_ic_h1=0.0395
+[23:35:28] vol_20: passed=True rank_ic_h1=-0.0915
+[23:35:30] vwap_dev: passed=True rank_ic_h1=-0.0204
+[23:35:30] walk-forward models
+[23:37:10] linear: folds=23 rank_ic_h1=0.0116
+[23:37:39] lgb: folds=23 rank_ic_h1=0.0983
+[23:37:39] chosen model: lgb
+[23:37:39] alpha backtest with funding + impact
+2026-12-10 23:37:43.742 | INFO | Logger | 策略初始化完成
+2026-12-10 23:37:43.743 | INFO | Logger | 开始回放历史数据
+2026-12-10 23:37:44.572 | INFO | Logger | 历史数据回放结束
+2026-12-10 23:37:44.741 | INFO | Logger | 开始计算策略统计指标
+2026-12-10 23:37:44.743 | INFO | Logger | ------------------------------
+2026-12-10 23:37:44.743 | INFO | Logger | 首个交易日：  2024-01-05
+2026-12-10 23:37:44.743 | INFO | Logger | 最后交易日：  2025-11-30
+2026-12-10 23:37:44.743 | INFO | Logger | 总交易日：  696
+2026-12-10 23:37:44.744 | INFO | Logger | 盈利交易日：  388
+2026-12-10 23:37:44.744 | INFO | Logger | 亏损交易日：  307
+2026-12-10 23:37:44.744 | INFO | Logger | 起始资金：  1,000,000.00
+2026-12-10 23:37:44.744 | INFO | Logger | 结束资金：  515,778.43
+2026-12-10 23:37:44.744 | INFO | Logger | 总收益率：  -48.42%
+2026-12-10 23:37:44.744 | INFO | Logger | 年化收益：  -25.39%
+2026-12-10 23:37:44.744 | INFO | Logger | 最大回撤:   -1,068,604.82
+2026-12-10 23:37:44.744 | INFO | Logger | 百分比最大回撤: -75.09%
+2026-12-10 23:37:44.744 | INFO | Logger | 最长回撤天数:   48
+2026-12-10 23:37:44.744 | INFO | Logger | 总盈亏：  -484,221.57
+2026-12-10 23:37:44.744 | INFO | Logger | 总手续费：  107,787.69
+2026-12-10 23:37:44.744 | INFO | Logger | 总成交金额：  215,575,387.61
+2026-12-10 23:37:44.744 | INFO | Logger | 总成交笔数：  6652
+2026-12-10 23:37:44.744 | INFO | Logger | 日均盈亏：  -695.72
+2026-12-10 23:37:44.744 | INFO | Logger | 日均手续费：  154.87
+2026-12-10 23:37:44.744 | INFO | Logger | 日均成交金额：  309,734.75
+2026-12-10 23:37:44.744 | INFO | Logger | 日均成交笔数：  9.557471264367816
+2026-12-10 23:37:44.744 | INFO | Logger | 日均收益率：  -0.04%
+2026-12-10 23:37:44.745 | INFO | Logger | 收益标准差：  2.90%
+2026-12-10 23:37:44.745 | INFO | Logger | Sharpe Ratio：  -0.27
+2026-12-10 23:37:44.745 | INFO | Logger | 收益回撤比：  -0.45
+2026-12-10 23:37:44.745 | INFO | Logger | 策略统计指标计算完成
+2026-12-10 23:37:56.874888	策略初始化完成
+2026-12-10 23:37:56.874908	开始回放历史数据
+2026-12-10 23:37:56.875714	回放进度：= [0%]
+2026-12-10 23:37:56.876620	回放进度：== [10%]
+2026-12-10 23:37:56.877468	回放进度：=== [20%]
+2026-12-10 23:37:56.878351	回放进度：==== [30%]
+2026-12-10 23:37:56.879241	回放进度：===== [40%]
+2026-12-10 23:37:56.880130	回放进度：====== [50%]
+2026-12-10 23:37:56.881001	回放进度：======= [60%]
+2026-12-10 23:37:56.881889	回放进度：======== [70%]
+2026-12-10 23:37:56.882763	回放进度：========= [80%]
+2026-12-10 23:37:56.883707	回放进度：========== [90%]
+2026-12-10 23:37:56.883786	回放进度：=========== [100%]
+2026-12-10 23:37:56.883798	历史数据回放结束
+2026-12-10 23:37:56.883802	開始計算逐日盯市盈虧
+2026-12-10 23:37:56.886494	逐日盯市盈虧計算完成
+2026-12-10 23:37:56.886539	开始计算策略统计指标
+2026-12-10 23:37:56.891775	------------------------------
+2026-12-10 23:37:56.891789	首个交易日：	2024-01-05
+2026-12-10 23:37:56.891795	最后交易日：	2025-11-30
+2026-12-10 23:37:56.891799	总交易日：	696
+2026-12-10 23:37:56.891803	盈利交易日：	338
+2026-12-10 23:37:56.891806	亏损交易日：	329
+2026-12-10 23:37:56.891813	起始资金：	1,000,000.00
+2026-12-10 23:37:56.891819	结束资金：	1,026,109.01
+2026-12-10 23:37:56.891823	总收益率：	2.61%
+2026-12-10 23:37:56.891828	年化收益：	1.37%
+2026-12-10 23:37:56.891833	最大回撤: 	-62,206.53
+2026-12-10 23:37:56.891837	百分比最大回撤: -5.80%
+2026-12-10 23:37:56.891840	最大回撤天数: 	166
+2026-12-10 23:37:56.891844	总盈亏：	26,109.01
+2026-12-10 23:37:56.891848	总手续费：	2,993.99
+2026-12-10 23:37:56.891852	总滑点：	0.00
+2026-12-10 23:37:56.891856	总成交金额：	5,987,982.40
+2026-12-10 23:37:56.891861	总成交笔数：	67
+2026-12-10 23:37:56.891865	日均盈亏：	37.51
+2026-12-10 23:37:56.891868	日均手续费：	4.30
+2026-12-10 23:37:56.891872	日均滑点：	0.00
+2026-12-10 23:37:56.891876	日均成交金额：	8,603.42
+2026-12-10 23:37:56.891883	日均成交笔数：	0.09626436781609195
+2026-12-10 23:37:56.891888	日均收益率：	0.00%
+2026-12-10 23:37:56.891892	收益标准差：	0.19%
+2026-12-10 23:37:56.891896	Sharpe Ratio：	0.37
+2026-12-10 23:37:56.891899	EWM Sharpe：	-0.80
+2026-12-10 23:37:56.891903	收益回撤比：	0.45
+2026-12-10 23:37:56.891907	RGR Ratio：	0.47
+2026-12-10 23:37:56.892177	策略统计指标计算完成
+[23:37:56] portfolio: risk parity CTA + XS alpha
+2026-12-10 23:37:57.166714	策略初始化完成
+2026-12-10 23:37:57.166736	开始回放历史数据
+2026-12-10 23:37:57.167572	回放进度：= [0%]
+2026-12-10 23:37:57.168483	回放进度：== [10%]
+2026-12-10 23:37:57.169340	回放进度：=== [20%]
+2026-12-10 23:37:57.170250	回放进度：==== [30%]
+2026-12-10 23:37:57.171136	回放进度：===== [40%]
+2026-12-10 23:37:57.172027	回放进度：====== [50%]
+2026-12-10 23:37:57.172884	回放进度：======= [60%]
+2026-12-10 23:37:57.173770	回放进度：======== [70%]
+2026-12-10 23:37:57.174689	回放进度：========= [80%]
+2026-12-10 23:37:57.175589	回放进度：========== [90%]
+2026-12-10 23:37:57.175666	回放进度：=========== [100%]
+2026-12-10 23:37:57.175681	历史数据回放结束
+2026-12-10 23:37:57.175691	開始計算逐日盯市盈虧
+2026-12-10 23:37:57.178795	逐日盯市盈虧計算完成
+2026-12-10 23:38:07.922 | INFO | Logger | 策略初始化完成
+2026-12-10 23:38:07.922 | INFO | Logger | 开始回放历史数据
+2026-12-10 23:38:08.832 | INFO | Logger | 历史数据回放结束
+[23:38:28] dry run of the holdout procedure on the last 120 research days
+2026-12-10 23:38:32.414 | INFO | Logger | 开始计算表达式因子特征
+  0%|          | 0/159 [00:00<?, ?it/s]  1%|          | 1/159 [00:02<07:19,  2.78s/it]  2%|▏         | 3/159 [00:02<01:59,  1.31it/s]  3%|▎         | 5/159 [00:03<01:02,  2.45it/s]  4%|▍         | 7/159 [00:03<00:39,  3.89it/s]  6%|▋         | 10/159 [00:03<00:23,  6.44it/s]  8%|▊         | 13/159 [00:03<00:16,  8.91it/s]  9%|▉         | 15/159 [00:03<00:15,  9.41it/s] 11%|█         | 17/159 [00:03<00:13, 10.63it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 12%|█▏        | 19/159 [00:03<00:14,  9.59it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+ 13%|█▎        | 21/159 [00:04<00:14,  9.65it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+ 14%|█▍        | 23/159 [00:04<00:16,  8.25it/s] 16%|█▋        | 26/159 [00:04<00:12, 10.82it/s] 18%|█▊        | 28/159 [00:05<00:18,  6.93it/s] 26%|██▌       | 41/159 [00:05<00:05, 20.80it/s] 28%|██▊       | 45/159 [00:05<00:06, 17.67it/s] 31%|███       | 49/159 [00:05<00:06, 16.88it/s] 33%|███▎      | 52/159 [00:06<00:06, 17.16it/s] 35%|███▍      | 55/159 [00:06<00:07, 14.54it/s] 36%|███▌      | 57/159 [00:06<00:07, 14.13it/s] 37%|███▋      | 59/159 [00:06<00:07, 14.19it/s] 38%|███▊      | 61/159 [00:06<00:07, 13.32it/s] 40%|███▉      | 63/159 [00:07<00:07, 13.12it/s] 41%|████      | 65/159 [00:07<00:08, 11.48it/s] 42%|████▏     | 67/159 [00:07<00:09, 10.12it/s] 43%|████▎     | 69/159 [00:07<00:08, 10.02it/s] 45%|████▌     | 72/159 [00:07<00:07, 11.91it/s] 47%|████▋     | 74/159 [00:08<00:10,  8.23it/s] 48%|████▊     | 76/159 [00:08<00:09,  8.91it/s] 49%|████▉     | 78/159 [00:08<00:08,  9.11it/s] 50%|█████     | 80/159 [00:08<00:07, 10.38it/s] 52%|█████▏    | 82/159 [00:09<00:10,  7.39it/s] 53%|█████▎    | 84/159 [00:09<00:13,  5.50it/s] 55%|█████▍    | 87/159 [00:10<00:09,  7.52it/s] 61%|██████    | 97/159 [00:10<00:03, 18.69it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 64%|██████▎   | 101/159 [00:10<00:04, 13.23it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 65%|██████▌   | 104/159 [00:11<00:04, 11.42it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 67%|██████▋   | 107/159 [00:11<00:04, 12.46it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 69%|██████▉   | 110/159 [00:11<00:04, 11.50it/s] 70%|███████   | 112/159 [00:12<00:05,  8.50it/s] 72%|███████▏  | 114/159 [00:12<00:06,  7.47it/s] 79%|███████▉  | 126/159 [00:12<00:01, 18.83it/s] 82%|████████▏ | 130/159 [00:13<00:01, 15.40it/s] 84%|████████▎ | 133/159 [00:13<00:02, 10.65it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+ 86%|████████▌ | 136/159 [00:13<00:02, 11.06it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/numpy/lib/_nanfunctions_impl.py:1998: RuntimeWarning: Degrees of freedom <= 0 for slice.
+  var = nanvar(a, axis=axis, dtype=dtype, out=out, ddof=ddof,
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 87%|████████▋ | 138/159 [00:14<00:02,  7.11it/s] 89%|████████▉ | 142/159 [00:14<00:02,  8.32it/s]<vnpy-nt>/.venv/lib/python3.12/site-packages/vnpy/alpha/dataset/ts_function.py:610: RuntimeWarning: Mean of empty slice
+  result: np.ndarray = np.asarray(np.nanmean(windows, axis=-1), dtype=np.float64)
+ 91%|█████████ | 144/159 [00:15<00:02,  6.40it/s]100%|██████████| 159/159 [00:15<00:00, 10.20it/s]
+Feature calculation ma_5 took: 0.1559615135192871 seconds | ts_mean(close, 5) / close
+Feature calculation rank_30 took: 0.20580482482910156 seconds | ts_rank(close, 30)
+Feature calculation sump_10 took: 0.10336160659790039 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 10) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 10) + 1e-12)
+Feature calculation kup took: 0.05377531051635742 seconds | (high - ts_greater(open, close)) / open
+Feature calculation ma_20 took: 0.25778746604919434 seconds | ts_mean(close, 20) / close
+Feature calculation rsv_5 took: 0.0605311393737793 seconds | (close - ts_min(low, 5)) / (ts_max(high, 5) - ts_min(low, 5) + 1e-12)
+Feature calculation sump_20 took: 0.09200787544250488 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 20) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 20) + 1e-12)
+Feature calculation ma_30 took: 0.2647850513458252 seconds | ts_mean(close, 30) / close
+Feature calculation rsv_10 took: 0.05194258689880371 seconds | (close - ts_min(low, 10)) / (ts_max(high, 10) - ts_min(low, 10) + 1e-12)
+Feature calculation sump_30 took: 0.10045981407165527 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 30) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 30) + 1e-12)
+Feature calculation ma_10 took: 0.17911314964294434 seconds | ts_mean(close, 10) / close
+Feature calculation rank_60 took: 0.22835350036621094 seconds | ts_rank(close, 60)
+Feature calculation sump_60 took: 0.07554411888122559 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 60) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 60) + 1e-12)
+Feature calculation roc_10 took: 0.02753472328186035 seconds | ts_delay(close, 10) / close
+Feature calculation qtld_60 took: 0.024607181549072266 seconds | ts_quantile(close, 60, 0.2) / close
+Feature calculation cntd_20 took: 0.6597375869750977 seconds | ts_mean(close > ts_delay(close, 1), 20) - ts_mean(close < ts_delay(close, 1), 20)
+Feature calculation std_5 took: 0.1873776912689209 seconds | ts_std(close, 5) / close
+Feature calculation rsv_20 took: 0.05197739601135254 seconds | (close - ts_min(low, 20)) / (ts_max(high, 20) - ts_min(low, 20) + 1e-12)
+Feature calculation sumn_5 took: 0.09670042991638184 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 5) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 5) + 1e-12)
+Feature calculation std_10 took: 0.24638700485229492 seconds | ts_std(close, 10) / close
+Feature calculation rsv_30 took: 0.05151557922363281 seconds | (close - ts_min(low, 30)) / (ts_max(high, 30) - ts_min(low, 30) + 1e-12)
+Feature calculation sumn_10 took: 0.08047723770141602 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 10) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 10) + 1e-12)
+Feature calculation beta_5 took: 0.04586195945739746 seconds | ts_slope(close, 5) / close
+Feature calculation imax_5 took: 0.3458285331726074 seconds | ts_argmax(high, 5) / 5
+Feature calculation sumn_30 took: 0.0876150131225586 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 30) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 30) + 1e-12)
+Feature calculation ma_60 took: 0.44444823265075684 seconds | ts_mean(close, 60) / close
+Feature calculation rsv_60 took: 0.05072593688964844 seconds | (close - ts_min(low, 60)) / (ts_max(high, 60) - ts_min(low, 60) + 1e-12)
+Feature calculation sumn_20 took: 0.0880429744720459 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 20) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 20) + 1e-12)
+Feature calculation beta_10 took: 0.04750514030456543 seconds | ts_slope(close, 10) / close
+Feature calculation imax_10 took: 0.346454381942749 seconds | ts_argmax(high, 10) / 10
+Feature calculation sumn_60 took: 0.09218287467956543 seconds | ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 60) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 60) + 1e-12)
+Feature calculation std_20 took: 0.3726823329925537 seconds | ts_std(close, 20) / close
+Feature calculation imax_20 took: 0.33332157135009766 seconds | ts_argmax(high, 20) / 20
+Feature calculation sumd_5 took: 0.11002254486083984 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 5) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 5)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 5) + 1e-12)
+Feature calculation roc_20 took: 0.026235103607177734 seconds | ts_delay(close, 20) / close
+Feature calculation rank_5 took: 0.14645767211914062 seconds | ts_rank(close, 5)
+Feature calculation cntd_30 took: 0.803663969039917 seconds | ts_mean(close > ts_delay(close, 1), 30) - ts_mean(close < ts_delay(close, 1), 30)
+Feature calculation beta_20 took: 0.05743074417114258 seconds | ts_slope(close, 20) / close
+Feature calculation imax_30 took: 0.34130859375 seconds | ts_argmax(high, 30) / 30
+Feature calculation sumd_10 took: 0.11880612373352051 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 10) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 10)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 10) + 1e-12)
+Feature calculation beta_60 took: 0.07445597648620605 seconds | ts_slope(close, 60) / close
+Feature calculation imin_5 took: 0.36121606826782227 seconds | ts_argmin(low, 5) / 5
+Feature calculation sumd_30 took: 0.14241623878479004 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 30) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 30)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 30) + 1e-12)
+Feature calculation beta_30 took: 0.05890846252441406 seconds | ts_slope(close, 30) / close
+Feature calculation imax_60 took: 0.33590006828308105 seconds | ts_argmax(high, 60) / 60
+Feature calculation sumd_20 took: 0.13196158409118652 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 20) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 20)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 20) + 1e-12)
+Feature calculation std_30 took: 0.4855339527130127 seconds | ts_std(close, 30) / close
+Feature calculation imin_10 took: 0.3352084159851074 seconds | ts_argmin(low, 10) / 10
+Feature calculation sumd_60 took: 0.13646149635314941 seconds | (ts_sum(ts_greater(close - ts_delay(close, 1), 0), 60) - ts_sum(ts_greater(ts_delay(close, 1) - close, 0), 60)) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 60) + 1e-12)
+Feature calculation kmid took: 0.016470670700073242 seconds | (close - open) / open
+Feature calculation klen took: 0.0022115707397460938 seconds | (high - low) / open
+Feature calculation kup_2 took: 0.03906440734863281 seconds | (high - ts_greater(open, close)) / (high - low + 1e-12)
+Feature calculation rsqr_5 took: 0.04900169372558594 seconds | ts_rsquare(close, 5)
+Feature calculation imin_20 took: 0.34075927734375 seconds | ts_argmin(low, 20) / 20
+Feature calculation vma_5 took: 0.16826272010803223 seconds | ts_mean(volume, 5) / (volume + 1e-12)
+Feature calculation rsqr_10 took: 0.05130195617675781 seconds | ts_rsquare(close, 10)
+Feature calculation imin_30 took: 0.5633471012115479 seconds | ts_argmin(low, 30) / 30
+Feature calculation vma_10 took: 0.20046401023864746 seconds | ts_mean(volume, 10) / (volume + 1e-12)
+Feature calculation roc_30 took: 0.03142380714416504 seconds | ts_delay(close, 30) / close
+Feature calculation rank_10 took: 0.1497480869293213 seconds | ts_rank(close, 10)
+Feature calculation cntd_60 took: 1.1395790576934814 seconds | ts_mean(close > ts_delay(close, 1), 60) - ts_mean(close < ts_delay(close, 1), 60)
+Feature calculation rsqr_20 took: 0.06420230865478516 seconds | ts_rsquare(close, 20)
+Feature calculation imin_60 took: 0.5013153553009033 seconds | ts_argmin(low, 60) / 60
+Feature calculation vma_20 took: 0.28874731063842773 seconds | ts_mean(volume, 20) / (volume + 1e-12)
+Feature calculation resi_20 took: 0.05463123321533203 seconds | ts_resi(close, 20) / close
+Feature calculation corr_5 took: 0.07557177543640137 seconds | ts_corr(close, ts_log(volume + 1), 5)
+Feature calculation vma_30 took: 0.35784292221069336 seconds | ts_mean(volume, 30) / (volume + 1e-12)
+Feature calculation resi_60 took: 0.07983207702636719 seconds | ts_resi(close, 60) / close
+Feature calculation corr_20 took: 0.06777596473693848 seconds | ts_corr(close, ts_log(volume + 1), 20)
+Feature calculation vstd_5 took: 0.27313876152038574 seconds | ts_std(volume, 5) / (volume + 1e-12)
+Feature calculation klow took: 0.04716372489929199 seconds | (ts_less(open, close) - low) / open
+Feature calculation max_5 took: 0.021236658096313477 seconds | ts_max(high, 5) / close
+Feature calculation corr_30 took: 0.07654380798339844 seconds | ts_corr(close, ts_log(volume + 1), 30)
+Feature calculation vstd_10 took: 0.3026084899902344 seconds | ts_std(volume, 10) / (volume + 1e-12)
+Feature calculation resi_30 took: 0.06695342063903809 seconds | ts_resi(close, 30) / close
+Feature calculation corr_10 took: 0.07567405700683594 seconds | ts_corr(close, ts_log(volume + 1), 10)
+Feature calculation vma_60 took: 0.5118601322174072 seconds | ts_mean(volume, 60) / (volume + 1e-12)
+Feature calculation max_10 took: 0.03419375419616699 seconds | ts_max(high, 10) / close
+Feature calculation corr_60 took: 0.07802176475524902 seconds | ts_corr(close, ts_log(volume + 1), 60)
+Feature calculation vstd_20 took: 0.48470640182495117 seconds | ts_std(volume, 20) / (volume + 1e-12)
+Feature calculation max_20 took: 0.028740406036376953 seconds | ts_max(high, 20) / close
+Feature calculation cord_5 took: 0.09662771224975586 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 5)
+Feature calculation vstd_30 took: 0.5518596172332764 seconds | ts_std(volume, 30) / (volume + 1e-12)
+Feature calculation rsqr_30 took: 0.07025814056396484 seconds | ts_rsquare(close, 30)
+Feature calculation imxd_5 took: 0.9899561405181885 seconds | (ts_argmax(high, 5) - ts_argmin(low, 5)) / 5
+Feature calculation wvma_5 took: 0.4509153366088867 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 5) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 5) + 1e-12)
+Feature calculation klow_2 took: 0.04338550567626953 seconds | ((ts_less(open, close) - low) / (high - low + 1e-12))
+Feature calculation max_60 took: 0.020472049713134766 seconds | ts_max(high, 60) / close
+Feature calculation cord_20 took: 0.09665179252624512 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 20)
+Feature calculation vsump_5 took: 0.07910299301147461 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 5) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 5) + 1e-12)
+Feature calculation min_5 took: 0.03156471252441406 seconds | ts_min(low, 5) / close
+Feature calculation cord_30 took: 0.08422517776489258 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 30)
+Feature calculation vsump_10 took: 0.10082292556762695 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 10) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 10) + 1e-12)
+Feature calculation min_10 took: 0.028154611587524414 seconds | ts_min(low, 10) / close
+Feature calculation cord_60 took: 0.09965157508850098 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 60)
+Feature calculation vsump_20 took: 0.0924835205078125 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 20) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 20) + 1e-12)
+Feature calculation rsqr_60 took: 0.0810704231262207 seconds | ts_rsquare(close, 60)
+Feature calculation imxd_10 took: 0.9571139812469482 seconds | (ts_argmax(high, 10) - ts_argmin(low, 10)) / 10
+Feature calculation wvma_10 took: 0.5965056419372559 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 10) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 10) + 1e-12)
+Feature calculation ksft took: 0.014851808547973633 seconds | (close * 2 - high - low) / open
+Feature calculation min_30 took: 0.02417755126953125 seconds | ts_min(low, 30) / close
+Feature calculation cntp_10 took: 0.20148062705993652 seconds | ts_mean(close > ts_delay(close, 1), 10)
+Feature calculation vsump_60 took: 0.07309174537658691 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 60) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 60) + 1e-12)
+Feature calculation min_60 took: 0.03416895866394043 seconds | ts_min(low, 60) / close
+Feature calculation cntp_20 took: 0.32801055908203125 seconds | ts_mean(close > ts_delay(close, 1), 20)
+Feature calculation vsumn_5 took: 0.1054067611694336 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 5) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 5) + 1e-12)
+Feature calculation max_30 took: 0.026213407516479492 seconds | ts_max(high, 30) / close
+Feature calculation cord_10 took: 0.10022449493408203 seconds | ts_corr(close / ts_delay(close, 1), ts_log(volume / ts_delay(volume, 1) + 1), 10)
+Feature calculation wvma_20 took: 0.8254730701446533 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 20) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 20) + 1e-12)
+Feature calculation min_20 took: 0.02875685691833496 seconds | ts_min(low, 20) / close
+Feature calculation cntp_5 took: 0.19940948486328125 seconds | ts_mean(close > ts_delay(close, 1), 5)
+Feature calculation vsump_30 took: 0.07466793060302734 seconds | ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 30) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 30) + 1e-12)
+Feature calculation resi_5 took: 0.05088925361633301 seconds | ts_resi(close, 5) / close
+Feature calculation imxd_20 took: 0.8038337230682373 seconds | (ts_argmax(high, 20) - ts_argmin(low, 20)) / 20
+Feature calculation vstd_60 took: 1.0764708518981934 seconds | ts_std(volume, 60) / (volume + 1e-12)
+Feature calculation qtlu_20 took: 0.031001567840576172 seconds | ts_quantile(close, 20, 0.8) / close
+Feature calculation cntn_5 took: 0.1929793357849121 seconds | ts_mean(close < ts_delay(close, 1), 5)
+Feature calculation vsumn_10 took: 0.0872945785522461 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 10) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 10) + 1e-12)
+Feature calculation ksft_2 took: 0.017199993133544922 seconds | (close * 2 - high - low) / (high - low + 1e-12)
+Feature calculation qtlu_5 took: 0.02669072151184082 seconds | ts_quantile(close, 5, 0.8) / close
+Feature calculation cntp_30 took: 0.3966646194458008 seconds | ts_mean(close > ts_delay(close, 1), 30)
+Feature calculation vsumn_20 took: 0.0933983325958252 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 20) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 20) + 1e-12)
+Feature calculation open_0 took: 0.012910842895507812 seconds | open / close
+Feature calculation qtlu_30 took: 0.029201269149780273 seconds | ts_quantile(close, 30, 0.8) / close
+Feature calculation cntn_10 took: 0.2458493709564209 seconds | ts_mean(close < ts_delay(close, 1), 10)
+Feature calculation vsumn_30 took: 0.10664772987365723 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 30) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 30) + 1e-12)
+Feature calculation qtlu_10 took: 0.029844045639038086 seconds | ts_quantile(close, 10, 0.8) / close
+Feature calculation cntp_60 took: 0.5222437381744385 seconds | ts_mean(close > ts_delay(close, 1), 60)
+Feature calculation vsumn_60 took: 0.0968778133392334 seconds | ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 60) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 60) + 1e-12)
+Feature calculation qtlu_60 took: 0.031881093978881836 seconds | ts_quantile(close, 60, 0.8) / close
+Feature calculation cntn_20 took: 0.3161952495574951 seconds | ts_mean(close < ts_delay(close, 1), 20)
+Feature calculation vsumd_5 took: 0.14171576499938965 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 5) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 5)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 5) + 1e-12)
+Feature calculation high_0 took: 0.013458728790283203 seconds | high / close
+Feature calculation qtld_5 took: 0.027480125427246094 seconds | ts_quantile(close, 5, 0.2) / close
+Feature calculation cntn_30 took: 0.3979806900024414 seconds | ts_mean(close < ts_delay(close, 1), 30)
+Feature calculation vsumd_10 took: 0.1007223129272461 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 10) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 10)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 10) + 1e-12)
+Feature calculation kmid_2 took: 0.01734328269958496 seconds | (close - open) / (high - low + 1e-12)
+Feature calculation vwap_0 took: 0.0015804767608642578 seconds | vwap / close
+Feature calculation qtld_20 took: 0.029087066650390625 seconds | ts_quantile(close, 20, 0.2) / close
+Feature calculation cntd_5 took: 0.3837277889251709 seconds | ts_mean(close > ts_delay(close, 1), 5) - ts_mean(close < ts_delay(close, 1), 5)
+Feature calculation vsumd_20 took: 0.10988283157348633 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 20) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 20)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 20) + 1e-12)
+Feature calculation resi_10 took: 0.0619509220123291 seconds | ts_resi(close, 10) / close
+Feature calculation imxd_60 took: 0.787377119064331 seconds | (ts_argmax(high, 60) - ts_argmin(low, 60)) / 60
+Feature calculation wvma_30 took: 1.0482816696166992 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 30) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 30) + 1e-12)
+Feature calculation roc_60 took: 0.026753664016723633 seconds | ts_delay(close, 60) / close
+Feature calculation rank_20 took: 0.14947104454040527 seconds | ts_rank(close, 20)
+Feature calculation sump_5 took: 0.10053586959838867 seconds | ts_sum(ts_greater(close - ts_delay(close, 1), 0), 5) / (ts_sum(ts_abs(close - ts_delay(close, 1)), 5) + 1e-12)
+Feature calculation vsumd_30 took: 0.12582039833068848 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 30) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 30)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 30) + 1e-12)
+Feature calculation roc_5 took: 0.02652430534362793 seconds | ts_delay(close, 5) / close
+Feature calculation qtld_30 took: 0.022936105728149414 seconds | ts_quantile(close, 30, 0.2) / close
+Feature calculation cntd_10 took: 0.46340036392211914 seconds | ts_mean(close > ts_delay(close, 1), 10) - ts_mean(close < ts_delay(close, 1), 10)
+Feature calculation label took: 0.03351998329162598 seconds | ts_delay(close, -3) / ts_delay(close, -1) - 1
+Feature calculation low_0 took: 0.01301884651184082 seconds | low / close
+Feature calculation qtld_10 took: 0.031940460205078125 seconds | ts_quantile(close, 10, 0.2) / close
+Feature calculation cntn_60 took: 0.5871508121490479 seconds | ts_mean(close < ts_delay(close, 1), 60)
+Feature calculation vsumd_60 took: 0.11591744422912598 seconds | (ts_sum(ts_greater(volume - ts_delay(volume, 1), 0), 60) - ts_sum(ts_greater(ts_delay(volume, 1) - volume, 0), 60)) / (ts_sum(ts_abs(volume - ts_delay(volume, 1)), 60) + 1e-12)
+Feature calculation std_60 took: 0.8422977924346924 seconds | ts_std(close, 60) / close
+Feature calculation imxd_30 took: 0.8643591403961182 seconds | (ts_argmax(high, 30) - ts_argmin(low, 30)) / 30
+Feature calculation wvma_60 took: 1.596764087677002 seconds | ts_std(ts_abs(close / ts_delay(close, 1) - 1) * volume, 60) / (ts_mean(ts_abs(close / ts_delay(close, 1) - 1) * volume, 60) + 1e-12)
+2026-12-10 23:38:48.567 | INFO | Logger | 开始合并结果数据因子特征
+0it [00:00, ?it/s]0it [00:00, ?it/s]
+2026-12-10 23:39:19.670 | INFO | Logger | 策略初始化完成
+2026-12-10 23:39:19.670 | INFO | Logger | 开始回放历史数据
+2026-12-10 23:39:19.741 | INFO | Logger | 历史数据回放结束
+2026-12-10 23:39:19.757 | INFO | Logger | 开始计算策略统计指标
+2026-12-10 23:39:19.759 | INFO | Logger | ------------------------------
+2026-12-10 23:39:19.760 | INFO | Logger | 首个交易日：  2025-08-03
+2026-12-10 23:39:19.760 | INFO | Logger | 最后交易日：  2025-11-30
+2026-12-10 23:39:19.760 | INFO | Logger | 总交易日：  120
+2026-12-10 23:39:19.760 | INFO | Logger | 盈利交易日：  74
+2026-12-10 23:39:19.760 | INFO | Logger | 亏损交易日：  45
+2026-12-10 23:39:19.760 | INFO | Logger | 起始资金：  1,000,000.00
+2026-12-10 23:39:19.760 | INFO | Logger | 结束资金：  378,244.83
+2026-12-10 23:39:19.760 | INFO | Logger | 总收益率：  -62.18%
+2026-12-10 23:39:19.760 | INFO | Logger | 年化收益：  -189.12%
+2026-12-10 23:39:19.760 | INFO | Logger | 最大回撤:   -739,967.85
+2026-12-10 23:39:19.760 | INFO | Logger | 百分比最大回撤: -74.00%
+2026-12-10 23:39:19.760 | INFO | Logger | 最长回撤天数:   45
+2026-12-10 23:39:19.760 | INFO | Logger | 总盈亏：  -621,755.17
+2026-12-10 23:39:19.760 | INFO | Logger | 总手续费：  6,710.39
+2026-12-10 23:39:19.760 | INFO | Logger | 总成交金额：  13,420,774.37
+2026-12-10 23:39:19.761 | INFO | Logger | 总成交笔数：  1011
+2026-12-10 23:39:19.761 | INFO | Logger | 日均盈亏：  -5,181.29
+2026-12-10 23:39:19.761 | INFO | Logger | 日均手续费：  55.92
+2026-12-10 23:39:19.761 | INFO | Logger | 日均成交金额：  111,839.79
+2026-12-10 23:39:19.761 | INFO | Logger | 日均成交笔数：  8.425
+2026-12-10 23:39:19.761 | INFO | Logger | 日均收益率：  -0.56%
+2026-12-10 23:39:19.761 | INFO | Logger | 收益标准差：  6.00%
+2026-12-10 23:39:19.761 | INFO | Logger | Sharpe Ratio：  -1.77
+2026-12-10 23:39:19.761 | INFO | Logger | 收益回撤比：  -0.84
+2026-12-10 23:39:19.761 | INFO | Logger | 策略统计指标计算完成
+2026-12-10 23:39:21.459658	策略初始化完成
+2026-12-10 23:39:21.459674	开始回放历史数据
+2026-12-10 23:39:21.459766	回放进度：= [0%]
+2026-12-10 23:39:21.459837	回放进度：== [10%]
+2026-12-10 23:39:21.460012	回放进度：=== [20%]
+2026-12-10 23:39:21.460208	回放进度：==== [30%]
+2026-12-10 23:39:21.460380	回放进度：===== [40%]
+2026-12-10 23:39:21.460544	回放进度：====== [50%]
+2026-12-10 23:39:21.460710	回放进度：======= [60%]
+2026-12-10 23:39:21.460889	回放进度：======== [70%]
+2026-12-10 23:39:21.461035	回放进度：========= [80%]
+2026-12-10 23:39:21.461183	回放进度：========== [90%]
+2026-12-10 23:39:21.461194	历史数据回放结束
+2026-12-10 23:39:21.461199	開始計算逐日盯市盈虧
+2026-12-10 23:39:21.462270	逐日盯市盈虧計算完成
+2026-12-10 23:39:21.462296	开始计算策略统计指标
+2026-12-10 23:39:21.467060	------------------------------
+2026-12-10 23:39:21.467075	首个交易日：	2025-08-03
+2026-12-10 23:39:21.467081	最后交易日：	2025-11-30
+2026-12-10 23:39:21.467086	总交易日：	120
+2026-12-10 23:39:21.467089	盈利交易日：	39
+2026-12-10 23:39:21.467093	亏损交易日：	41
+2026-12-10 23:39:21.467099	起始资金：	1,000,000.00
+2026-12-10 23:39:21.467105	结束资金：	972,093.00
+2026-12-10 23:39:21.467110	总收益率：	-2.79%
+2026-12-10 23:39:21.467114	年化收益：	-8.49%
+2026-12-10 23:39:21.467119	最大回撤: 	-45,238.65
+2026-12-10 23:39:21.467123	百分比最大回撤: -4.52%
+2026-12-10 23:39:21.467127	最大回撤天数: 	47
+2026-12-10 23:39:21.467131	总盈亏：	-27,907.00
+2026-12-10 23:39:21.467135	总手续费：	611.60
+2026-12-10 23:39:21.467139	总滑点：	0.00
+2026-12-10 23:39:21.467143	总成交金额：	1,223,194.40
+2026-12-10 23:39:21.467149	总成交笔数：	11
+2026-12-10 23:39:21.467160	日均盈亏：	-232.56
+2026-12-10 23:39:21.467164	日均手续费：	5.10
+2026-12-10 23:39:21.467168	日均滑点：	0.00
+2026-12-10 23:39:21.467172	日均成交金额：	10,193.29
+2026-12-10 23:39:21.467179	日均成交笔数：	0.09166666666666666
+2026-12-10 23:39:21.467184	日均收益率：	-0.02%
+2026-12-10 23:39:21.467188	收益标准差：	0.19%
+2026-12-10 23:39:21.467192	Sharpe Ratio：	-2.36
+2026-12-10 23:39:21.467195	EWM Sharpe：	-2.05
+2026-12-10 23:39:21.467199	收益回撤比：	-0.62
+2026-12-10 23:39:21.467203	RGR Ratio：	-2.66
+2026-12-10 23:39:21.467459	策略统计指标计算完成
+2026-12-10 23:39:21.501666	策略初始化完成
+2026-12-10 23:39:21.501682	开始回放历史数据
+2026-12-10 23:39:21.501782	回放进度：= [0%]
+2026-12-10 23:39:21.501855	回放进度：== [10%]
+2026-12-10 23:39:21.502024	回放进度：=== [20%]
+2026-12-10 23:39:21.502214	回放进度：==== [30%]
+2026-12-10 23:39:21.502385	回放进度：===== [40%]
+2026-12-10 23:39:21.502551	回放进度：====== [50%]
+2026-12-10 23:39:21.502716	回放进度：======= [60%]
+2026-12-10 23:39:21.502898	回放进度：======== [70%]
+2026-12-10 23:39:21.503045	回放进度：========= [80%]
+2026-12-10 23:39:21.503193	回放进度：========== [90%]
+2026-12-10 23:39:21.503203	历史数据回放结束
+2026-12-10 23:39:21.503209	開始計算逐日盯市盈虧
+2026-12-10 23:39:21.504936	逐日盯市盈虧計算完成
+2026-12-10 23:39:24.256 | INFO | Logger | 策略初始化完成
+2026-12-10 23:39:24.256 | INFO | Logger | 开始回放历史数据
+2026-12-10 23:39:24.318 | INFO | Logger | 历史数据回放结束
+[23:39:27] done
+EXIT=0

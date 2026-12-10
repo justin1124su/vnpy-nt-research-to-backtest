@@ -1,0 +1,12 @@
+[package]
+name = "vnpy_nt_core"
+version = "0.1.0"
+edition = "2024"
+
+[lib]
+name = "_core"
+crate-type = ["cdylib"]
+
+[dependencies]
+nautilus-model = { version = "=0.69.0", default-features = false }
+pyo3 = { version = "0.26", features = ["abi3-py312", "extension-module"] }

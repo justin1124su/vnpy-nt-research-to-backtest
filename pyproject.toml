@@ -1,0 +1,50 @@
+[build-system]
+requires = ["maturin>=1.7,<2"]
+build-backend = "maturin"
+
+[project]
+name = "vnpy-nt"
+version = "0.1.0"
+description = "Binance USDT-M quantitative research and backtesting on vn.py"
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+    "clickhouse-connect>=0.8",
+    "lightgbm>=4.5,<5",
+    "numpy>=2.2.3",
+    "pandas>=2.2.3",
+    "polars>=1.26.0",
+    "pyarrow>=19.0.1",
+    "scikit-learn>=1.6.1",
+    "scipy>=1.15.2",
+    "statsmodels>=0.14",
+    "vnpy==4.5.0",
+    "vnpy_ctastrategy==1.4.1",
+]
+
+[project.optional-dependencies]
+dev = ["pytest>=8.3", "ruff>=0.9"]
+
+[tool.maturin]
+python-source = "python"
+module-name = "vnpy_nt._core"
+manifest-path = "crates/vnpy_nt_core/Cargo.toml"
+features = []
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "-ra"
+markers = [
+    "integration: optional external ClickHouse read-only integration test",
+    "network: optional test that accesses data.binance.vision",
+]
+
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP", "B"]
+
+[tool.ruff.format]
+quote-style = "double"
