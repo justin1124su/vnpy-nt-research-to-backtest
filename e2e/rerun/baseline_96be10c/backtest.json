@@ -1,0 +1,83 @@
+{
+  "chosen_model": "lgb",
+  "alpha": {
+    "gross": {
+      "total_return": -0.3764439319926318,
+      "annual_return": -0.09337977230288892,
+      "annual_vol": 0.5004927001463388,
+      "sharpe": -0.18657569286342368,
+      "max_drawdown": -0.6987497171846164,
+      "days": 696
+    },
+    "after_fees": {
+      "total_return": -0.4842088356290384,
+      "annual_return": -0.1476441567105805,
+      "annual_vol": 0.5548598539067167,
+      "sharpe": -0.26609270011342817,
+      "max_drawdown": -0.7508532757775035,
+      "days": 696
+    },
+    "after_all_costs": {
+      "total_return": -1.1639885808953256,
+      "annual_return": -2.586683608635718,
+      "annual_vol": 2.52295893225442,
+      "sharpe": -1.0252579126701664,
+      "max_drawdown": -1.2286544426373422,
+      "days": 696
+    },
+    "commission": 107764.90363640653,
+    "funding": -566895.3749579334,
+    "impact": 112884.37030835297,
+    "n_trades": 6651,
+    "stale_fill_trades": 0,
+    "annual_turnover_x": 113.02928111289766,
+    "funding_rows": 62637,
+    "funding_stale_rows": 0,
+    "impact_over_limit": 0,
+    "cost_sensitivity": [
+      {
+        "total_net_pnl": -1163988.580895325,
+        "total_return": -1.163988580895325,
+        "annual_return": -0.6104250460155081,
+        "sharpe": -0.965004859767897,
+        "max_drawdown": -122.86544426373422
+      },
+      {
+        "total_net_pnl": -1384637.8548400844,
+        "total_return": -1.3846378548400844,
+        "annual_return": -0.7261391049089524,
+        "sharpe": -1.1481206438059235,
+        "max_drawdown": -144.7166784528819
+      },
+      {
+        "total_net_pnl": -1605287.128784844,
+        "total_return": -1.605287128784844,
+        "annual_return": -0.8418531638023967,
+        "sharpe": -1.3309784485737592,
+        "max_drawdown": -164.7725202292221
+      }
+    ]
+  },
+  "cta": {
+    "metrics": {
+      "total_return": 0.0261090088,
+      "annual_return": 0.014193293045957919,
+      "annual_vol": 0.036811850432219975,
+      "sharpe": 0.3855631509774658,
+      "max_drawdown": -0.05800054409841093,
+      "days": 696
+    },
+    "n_trades": 67
+  },
+  "portfolio": {
+    "total_return": -0.0856750717697794,
+    "annual_return": -0.04426042778019023,
+    "annual_vol": 0.0734114375540329,
+    "sharpe": -0.6029091549612184,
+    "max_drawdown": -0.16516259217996698,
+    "rebalances": 32,
+    "funding": -55658.70159205515,
+    "impact": 28872.999874738976,
+    "cost": 62132.39798501096
+  }
+}

@@ -98,7 +98,27 @@
 - **CTA warmup**：`load_bar(n)` 可以讀到 start 之前的暖機資料。
 - **PIT universe**：`min_history > lookback` 直接報錯。
 
-holdout 已經評估過，所以沒有用修正後的程式重跑；上面的數字全部是當時那一次的結果。
+第 1–6 節的數字全部是當時那一次的結果（腳本版本見 commit `ff5255f`）。
+
+### 重跑驗證（流程可重現性，不是新的樣本外證據）
+
+holdout 期間第一次已經評估過，下面兩次重跑都只用來確認流程跑得通、修正前後差多少，不能當成新的 holdout 證據。兩次都在全新環境從頭安裝，沿用已下載的 Vision 快取，重新做清洗、重採樣、snapshot、研究、回測與 holdout。結果在 [`e2e/rerun/`](e2e/rerun/)。
+
+- **A**：vnpy-nt main（含 #10），原本的 e2e 腳本，`delist_penalty=0`。
+- **B**：A 再加 vnpy-nt PR #11（`cost_sensitivity` 計入下市成本），e2e 設 `delist_penalty=0.1`，並用完整資料的最後一根真實 bar 當 `unsealed_last_bars`，避免把 holdout 截斷誤判成下市。
+
+兩次的 snapshot、holdout SHA256、universe、因子與 Linear／LGB 的 RankIC 都跟第一次完全一樣。
+
+| | 第一次 | A | B |
+|---|---|---|---|
+| 成交在缺 bar 日期的筆數（研究段／holdout） | 1／2 | 0／0 | 0／0 |
+| 下市罰款（研究段／holdout） | — | — | 13,695（BNX、BAKE、HIFI）／9,081（DEGO、TON） |
+| 研究段 Alpha 扣完成本 | −116.39% | −116.40% | −116.65% |
+| holdout Alpha 扣完成本 | −26.01% | −25.99% | −27.01% |
+| holdout 2× 成本 Sharpe | −0.713 | −0.712 | −0.733 |
+| holdout 組合 | −2.99% | −2.99% | −3.00% |
+
+XS-001 的判定不變。目前 `e2e/` 的腳本是 B 的版本，已通過 ruff。
 
 ## 8. 範圍
 

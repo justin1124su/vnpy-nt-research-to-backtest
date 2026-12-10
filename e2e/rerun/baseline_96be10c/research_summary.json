@@ -1,0 +1,36 @@
+{
+  "data_hash": "f82f2dc8f07e425e45d6953a002ac3f9f5026ad652045ca6b6b313b600f33ed0",
+  "snapshots": {
+    "1d": "9f5b6008e106014cf08bd7f984bb1e7d9c32a14eac638d36203fbeeface40dc9",
+    "1h": "3a5e2384880d0915409f6796003baea7ceab32a0ebc0760499b06d283f2f3aae",
+    "funding": "e3a0e872050843c5109ed5c2e92fd654fae598ff80fc4d41460196674c22b0e5"
+  },
+  "holdout": {
+    "name": "e2e_demo_1d",
+    "root": "<e2e>/holdout",
+    "holdout_start": "2025-12-01T00:00:00+00:00",
+    "holdout_end": "2026-12-01T00:00:00+00:00",
+    "days": 365,
+    "sha256": "a83a47dcff47a0bcf0f42bc85fa6936b8a0db4dc99513ce1371976fa6852cc35",
+    "created_at": "2026-12-10T18:09:06.548077+00:00"
+  },
+  "universe": {
+    "params": {
+      "top_n": 50,
+      "lookback": 30,
+      "rebalance_every": 7,
+      "exit_rank": 70,
+      "min_history": 30
+    },
+    "symbols_listed": 612,
+    "symbols_ever_member": 234,
+    "n_symbols_ever": 612,
+    "n_delisted": 14,
+    "mean_members": 48.35399061032864
+  },
+  "dead_bars": {
+    "rows": 23771,
+    "symbols": 86
+  },
+  "chosen_model": "lgb"
+}

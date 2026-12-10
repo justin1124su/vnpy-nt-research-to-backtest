@@ -419,7 +419,7 @@ def cost_sensitivity(
     capital: float,
     multipliers: Iterable[float] = (1.0, 2.0, 3.0),
 ) -> pd.DataFrame:
-    """Summarize return and drawdown under cost multipliers; funding stays fixed."""
+    """Summarize return and drawdown under cost multipliers; funding and delist costs stay fixed."""
     if not np.isfinite(capital) or capital <= 0:
         raise ValueError("capital must be a finite positive number")
     if isinstance(daily_df, pl.DataFrame):
@@ -444,11 +444,20 @@ def cost_sensitivity(
         if "funding" in frame
         else np.zeros(len(frame), dtype=float)
     )
+    delist = (
+        pd.to_numeric(frame["delist_cost"], errors="coerce").to_numpy(dtype=float)
+        if "delist_cost" in frame
+        else np.zeros(len(frame), dtype=float)
+    )
+    if np.isnan(delist).any():
+        raise ValueError(
+            f"delist_cost has {int(np.isnan(delist).sum())} missing cost rows"
+        )
 
     rows = []
     multiplier_values = tuple(float(value) for value in multipliers)
     for multiplier in multiplier_values:
-        net = total_pnl - multiplier * cost + funding
+        net = total_pnl - multiplier * cost + funding - delist
         total_net_pnl = float(np.sum(net))
         total_return = total_net_pnl / capital
         annual_return = total_return * 365 / len(net) if len(net) else 0.0

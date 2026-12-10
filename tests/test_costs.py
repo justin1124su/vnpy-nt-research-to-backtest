@@ -365,6 +365,45 @@ def test_cost_sensitivity_matches_one_x_and_keeps_funding_fixed() -> None:
     assert result.loc[1.0, "total_net_pnl"] == pytest.approx(with_funding["net_pnl"].sum())
 
 
+def test_cost_sensitivity_keeps_delist_cost_fixed() -> None:
+    daily = pd.DataFrame(
+        {
+            "total_pnl": [100.0, 80.0],
+            "commission": [2.0, 3.0],
+            "impact": [3.0, 5.0],
+            "funding": [1.0, -1.0],
+            "delist_cost": [4.0, 5.0],
+        }
+    )
+
+    result = cost_sensitivity(daily, capital=1000, multipliers=(1.0, 2.0))
+
+    expected_one_x = (
+        daily["total_pnl"]
+        - daily["commission"]
+        - daily["impact"]
+        + daily["funding"]
+        - daily["delist_cost"]
+    ).sum()
+    assert result.loc[1.0, "total_net_pnl"] == pytest.approx(expected_one_x)
+    assert (
+        result.loc[1.0, "total_net_pnl"] - result.loc[2.0, "total_net_pnl"]
+        == pytest.approx((daily["commission"] + daily["impact"]).sum())
+    )
+
+
+def test_cost_sensitivity_rejects_missing_delist_cost() -> None:
+    daily = pd.DataFrame(
+        {
+            "total_pnl": [100.0, 80.0],
+            "delist_cost": [4.0, np.nan],
+        }
+    )
+
+    with pytest.raises(ValueError, match="delist_cost has 1 missing cost rows"):
+        cost_sensitivity(daily, capital=1000, multipliers=(1.0,))
+
+
 def test_cost_sensitivity_reports_equity_drawdown_as_percent() -> None:
     daily = pd.DataFrame({"total_pnl": [100.0, -200.0]})
 

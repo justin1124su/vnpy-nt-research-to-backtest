@@ -1,0 +1,90 @@
+{
+  "chosen_model": "lgb",
+  "alpha": {
+    "gross": {
+      "total_return": -0.37132526680692846,
+      "annual_return": -0.09290303851006845,
+      "annual_vol": 0.4954437878379262,
+      "sharpe": -0.18751479136611898,
+      "max_drawdown": -0.693524679519824,
+      "days": 696
+    },
+    "after_fees": {
+      "total_return": -0.4787548559163336,
+      "annual_return": -0.1479325940949941,
+      "annual_vol": 0.5484762164584187,
+      "sharpe": -0.2697156041700656,
+      "max_drawdown": -0.7451893020594236,
+      "days": 696
+    },
+    "after_all_costs": {
+      "total_return": -1.1664505404112187,
+      "annual_return": -2.5911124171098776,
+      "annual_vol": 2.5316757253525823,
+      "sharpe": -1.0234772135949668,
+      "max_drawdown": -1.2291683348605615,
+      "days": 696
+    },
+    "commission": 107429.58910940558,
+    "funding": -561697.4330677568,
+    "impact": 112303.33183093723,
+    "delist": 13694.919596191623,
+    "delisted": {
+      "BNXUSDT.GLOBAL": "2025-03-17 00:00:00+00:00",
+      "BAKEUSDT.GLOBAL": "2025-10-03 00:00:00+00:00",
+      "HIFIUSDT.GLOBAL": "2025-10-03 00:00:00+00:00"
+    },
+    "n_trades": 6651,
+    "stale_fill_trades": 0,
+    "annual_turnover_x": 112.67758627854322,
+    "funding_rows": 62637,
+    "funding_stale_rows": 0,
+    "impact_over_limit": 0,
+    "cost_sensitivity": [
+      {
+        "total_net_pnl": -1166450.5404112195,
+        "total_return": -1.1664505404112195,
+        "annual_return": -0.6117161598420907,
+        "sharpe": -0.9741447295144416,
+        "max_drawdown": -122.91683348605618
+      },
+      {
+        "total_net_pnl": -1386183.4613515623,
+        "total_return": -1.3861834613515622,
+        "annual_return": -0.7269496600478739,
+        "sharpe": -1.1578504739457853,
+        "max_drawdown": -144.46462866387435
+      },
+      {
+        "total_net_pnl": -1605916.382291905,
+        "total_return": -1.6059163822919051,
+        "annual_return": -0.8421831602536571,
+        "sharpe": -1.3412977004075703,
+        "max_drawdown": -164.44363727267037
+      }
+    ]
+  },
+  "cta": {
+    "metrics": {
+      "total_return": 0.0261090088,
+      "annual_return": 0.014193293045957919,
+      "annual_vol": 0.036811850432219975,
+      "sharpe": 0.3855631509774658,
+      "max_drawdown": -0.05800054409841093,
+      "days": 696
+    },
+    "n_trades": 67
+  },
+  "portfolio": {
+    "total_return": -0.08672429654971447,
+    "annual_return": -0.044865666845778654,
+    "annual_vol": 0.07336862910224422,
+    "sharpe": -0.6115102243937973,
+    "max_drawdown": -0.1660947381966098,
+    "rebalances": 32,
+    "funding": -55464.72113734587,
+    "impact": 28755.458157970832,
+    "delist": 2684.847229288511,
+    "cost": 64634.05571528888
+  }
+}

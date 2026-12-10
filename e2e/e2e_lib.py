@@ -10,11 +10,12 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 import polars as pl
+import vnpy_nt.portfolio as _portfolio_module
+from strategies import FastInitDoubleMaStrategy, XsLongShortStrategy
 from vnpy.alpha import AlphaLab
 from vnpy.alpha.dataset.datasets.alpha_158 import Alpha158
 from vnpy.trader.constant import Interval
 from vnpy_nt.alpha import BacktestingEngine as AlphaEngine
-import vnpy_nt.portfolio as _portfolio_module
 from vnpy_nt.costs import _bar_frame, apply_costs, cost_sensitivity, funding_cashflows, impact_costs
 from vnpy_nt.cta import BacktestingEngine as CtaEngine
 from vnpy_nt.data import to_alpha_frame, to_alpha_lab, to_bar_data
@@ -26,8 +27,6 @@ from vnpy_nt.research import (
     factor_report,
 )
 from vnpy_nt.universe import pit_universe
-
-from strategies import FastInitDoubleMaStrategy, XsLongShortStrategy
 
 ROOT = Path(__file__).resolve().parent
 EXCHANGE = ".GLOBAL"
@@ -61,6 +60,7 @@ LGB = {
 STRATEGY_SETTING = {"top_k": 10, "gross": 1.0, "rebalance_days": 3, "price_add": 0.05}
 RATE = 0.0005
 IMPACT_COEF = 0.03
+DELIST_PENALTY = 0.1
 CAPITAL = 1_000_000
 CUSTOM_FACTORS = {
     "mom_20": ("close / ts_delay(close, 20) - 1", "20 日動能", ["close"]),
@@ -77,6 +77,19 @@ def load_panel(folder: Path) -> pd.DataFrame:
     panel = pd.concat(frames, ignore_index=True)
     panel["ts"] = pd.to_datetime(panel["ts"], utc=True).dt.as_unit("ns")
     return panel.sort_values(["symbol", "ts"], kind="stable").reset_index(drop=True)
+
+
+_TRUE_LAST_BARS: dict | None = None
+
+
+def true_last_bars() -> dict:
+    """Each symbol's last real 1d bar in the full (unsealed) data, as BarData datetime."""
+    global _TRUE_LAST_BARS
+    if _TRUE_LAST_BARS is None:
+        d1 = mark_dead_bars(load_panel(ROOT / "data" / "1d"))
+        last = d1.loc[d1["close"].notna()].groupby("symbol").tail(1)
+        _TRUE_LAST_BARS = {bar.vt_symbol: bar.datetime for bar in to_bar_data(last, "1d")}
+    return _TRUE_LAST_BARS
 
 
 def naive(ts: pd.Timestamp) -> pd.Timestamp:
@@ -135,7 +148,10 @@ def build_panel(d1: pd.DataFrame, membership: pd.DataFrame) -> tuple[pd.DataFram
     alpha["ts"] = sub["ts"].to_numpy()
     alpha["symbol"] = sub["symbol"].to_numpy()
     alpha = alpha.merge(
-        membership[["ts", "symbol", "member"]], on=["ts", "symbol"], how="left", validate="one_to_one"
+        membership[["ts", "symbol", "member"]],
+        on=["ts", "symbol"],
+        how="left",
+        validate="one_to_one",
     )
     alpha["member"] = alpha["member"].fillna(False).astype(bool)
     features158, names158 = alpha158(alpha)
@@ -151,7 +167,10 @@ def build_panel(d1: pd.DataFrame, membership: pd.DataFrame) -> tuple[pd.DataFram
     normalized = np.zeros((len(panel), len(features)), dtype="float64")
     normalized[members] = ranked.fillna(0.0).to_numpy()
     panel = pd.concat(
-        [panel.drop(columns=features), pd.DataFrame(normalized, columns=features, index=panel.index)],
+        [
+            panel.drop(columns=features),
+            pd.DataFrame(normalized, columns=features, index=panel.index),
+        ],
         axis=1,
     )
     label = panel["label"].replace([np.inf, -np.inf], np.nan)
@@ -169,7 +188,9 @@ def run_model(panel: pd.DataFrame, features: list[str], model: str):
     raise ValueError(model)
 
 
-def member_signals(signals: pd.DataFrame, panel: pd.DataFrame, start=None, end=None) -> pd.DataFrame:
+def member_signals(
+    signals: pd.DataFrame, panel: pd.DataFrame, start=None, end=None
+) -> pd.DataFrame:
     frame = signals.copy()
     frame["datetime"] = pd.to_datetime(frame["datetime"]).astype("datetime64[ns]")
     frame = frame.merge(
@@ -200,7 +221,9 @@ def score(factor: pd.DataFrame, panel: pd.DataFrame, column: str = "signal") -> 
     return result
 
 
-def impact_with_stale_fills(trades, bars, *, sizes, coef, exponent=0.5, interval, max_participation=0.1):
+def impact_with_stale_fills(
+    trades, bars, *, sizes, coef, exponent=0.5, interval, max_participation=0.1
+):
     """impact_costs, but price fills on a missing bar against the symbol's last traded bar.
 
     vn.py alpha fills an order sent on day t against a flat fill bar when day t+1 has no bar
@@ -208,8 +231,13 @@ def impact_with_stale_fills(trades, bars, *, sizes, coef, exponent=0.5, interval
     """
     trades = list(trades)
     rows = impact_costs(
-        trades, bars, sizes=sizes, coef=coef, exponent=exponent,
-        interval=interval, max_participation=max_participation,
+        trades,
+        bars,
+        sizes=sizes,
+        coef=coef,
+        exponent=exponent,
+        interval=interval,
+        max_participation=max_participation,
     )
     rows["stale_fill"] = False
     missing = rows.index[rows["missing_bar"].astype(bool)]
@@ -223,7 +251,10 @@ def impact_with_stale_fills(trades, bars, *, sizes, coef, exponent=0.5, interval
         if prior.empty:
             continue
         participation = float(row["notional"]) / float(prior["quote_volume"].iloc[-1])
-        rows.loc[index, ["participation", "cost"]] = [participation, float(row["notional"]) * coef * participation**exponent]
+        rows.loc[index, ["participation", "cost"]] = [
+            participation,
+            float(row["notional"]) * coef * participation**exponent,
+        ]
         rows.loc[index, "over_limit"] = participation > max_participation
         rows.loc[index, ["missing_bar", "stale_fill"]] = [False, True]
     return rows
@@ -236,7 +267,12 @@ def mark_dead_bars(d1: pd.DataFrame) -> pd.DataFrame:
     """Vision keeps flat zero-volume bars after a contract stops trading; treat them as gaps."""
     frame = d1.copy()
     dead = frame["close"].notna() & ~(frame["volume"] > 0)
-    frame.loc[dead, ["open", "high", "low", "close", "vwap"] if "vwap" in frame else ["open", "high", "low", "close"]] = np.nan
+    frame.loc[
+        dead,
+        ["open", "high", "low", "close", "vwap"]
+        if "vwap" in frame
+        else ["open", "high", "low", "close"],
+    ] = np.nan
     frame.loc[dead, ["volume", "quote_volume"]] = 0.0
     frame.loc[dead, "is_gap"] = True
     frame.attrs["dead_bars"] = int(dead.sum())
@@ -300,7 +336,7 @@ def alpha_backtest(
     lab = AlphaLab(str(lab_dir))
     to_alpha_lab(lab, bars)
     contracts(lab, symbols)
-    engine = AlphaEngine(lab)
+    engine = AlphaEngine(lab, delist_penalty=DELIST_PENALTY, unsealed_last_bars=true_last_bars())
     engine.data_hash = data_hash
     engine.set_hypothesis(hypothesis)
     engine.set_parameters(
@@ -331,17 +367,34 @@ def alpha_backtest(
     impact_rows = impact_with_stale_fills(
         trades, bars_frame, sizes=1.0, coef=IMPACT_COEF, interval="1d", max_participation=0.1
     )
-    missing = impact_rows.loc[impact_rows["missing_bar"]] if "missing_bar" in impact_rows else impact_rows.iloc[:0]
+    missing = (
+        impact_rows.loc[impact_rows["missing_bar"]]
+        if "missing_bar" in impact_rows
+        else impact_rows.iloc[:0]
+    )
     if len(missing):
-        keys = {(sym, ts) for sym, ts in zip(bars_frame["symbol"], bars_frame["ts"])}
+        keys = {(sym, ts) for sym, ts in zip(bars_frame["symbol"], bars_frame["ts"], strict=True)}
         detail = []
         for row in missing.itertuples(index=False):
             sym = str(row.symbol)
-            near = d1.loc[(d1["symbol"] == sym) & (d1["ts"] >= row.datetime - pd.Timedelta(days=2)) & (d1["ts"] <= row.datetime + pd.Timedelta(days=3))]
-            detail.append({"row": row._asdict(), "in_window": (sym, row.datetime + pd.Timedelta(days=1)) in keys,
-                           "nearby": near[["ts", "close", "volume", "quote_volume", "is_gap"]].to_dict(orient="records")})
+            near = d1.loc[
+                (d1["symbol"] == sym)
+                & (d1["ts"] >= row.datetime - pd.Timedelta(days=2))
+                & (d1["ts"] <= row.datetime + pd.Timedelta(days=3))
+            ]
+            detail.append(
+                {
+                    "row": row._asdict(),
+                    "in_window": (sym, row.datetime + pd.Timedelta(days=1)) in keys,
+                    "nearby": near[["ts", "close", "volume", "quote_volume", "is_gap"]].to_dict(
+                        orient="records"
+                    ),
+                }
+            )
         Path(lab_dir).parent.mkdir(parents=True, exist_ok=True)
-        (Path(lab_dir).parent / "impact_missing.json").write_text(json.dumps(detail, indent=2, default=str))
+        (Path(lab_dir).parent / "impact_missing.json").write_text(
+            json.dumps(detail, indent=2, default=str)
+        )
     adjusted = apply_costs(daily, funding=funding_rows, impact=impact_rows)
     frame = adjusted.to_pandas() if isinstance(adjusted, pl.DataFrame) else adjusted
     notional = sum(abs(trade.price * trade.volume) for trade in trades)
@@ -355,11 +408,15 @@ def alpha_backtest(
             "commission": float(frame["commission"].sum()),
             "funding": float(frame["funding"].sum()),
             "impact": float(frame["impact"].sum()),
+            "delist": float(frame["delist_cost"].sum()) if "delist_cost" in frame else 0.0,
+            "delisted": {key: str(value) for key, value in engine.delisted.items()},
             "n_trades": len(trades),
             "stale_fill_trades": int(impact_rows["stale_fill"].sum()),
             "annual_turnover_x": float(notional / CAPITAL / years),
             "funding_rows": int(len(funding_rows)),
-            "funding_stale_rows": int(funding_rows["mark_stale"].sum()) if "mark_stale" in funding_rows else 0,
+            "funding_stale_rows": int(funding_rows["mark_stale"].sum())
+            if "mark_stale" in funding_rows
+            else 0,
             "impact_over_limit": int(impact_rows["over_limit"].sum())
             if "over_limit" in impact_rows
             else 0,
@@ -414,7 +471,11 @@ def portfolio(
     symbols = sorted({bar.vt_symbol for bar in bars})
     if f"BTCUSDT{EXCHANGE}" not in symbols:
         raise ValueError("BTCUSDT bars are required for the CTA sleeve")
-    window = {"interval": Interval.DAILY, "start": min(b.datetime for b in bars), "end": max(b.datetime for b in bars)}
+    window = {
+        "interval": Interval.DAILY,
+        "start": min(b.datetime for b in bars),
+        "end": max(b.datetime for b in bars),
+    }
     sleeves = [
         Sleeve(
             name="cta_btc",
@@ -437,6 +498,8 @@ def portfolio(
                 **window,
                 "lab": alpha_run["lab"],
                 "signal_df": pl.from_pandas(signals[["datetime", "vt_symbol", "signal"]]),
+                "delist_penalty": DELIST_PENALTY,
+                "unsealed_last_bars": true_last_bars(),
             },
             hypothesis=hypotheses["alpha"],
         ),
@@ -470,6 +533,7 @@ def portfolio(
             "rebalances": int(out["rebalanced"].sum()),
             "funding": float(out["funding"].sum()) if "funding" in out else None,
             "impact": float(out["impact"].sum()) if "impact" in out else None,
+            "delist": float(out["delist"].sum()) if "delist" in out else None,
             "cost": float(out["cost"].sum()),
         },
     }
@@ -494,13 +558,27 @@ def evaluate_period(
     signals = member_signals(result.signals, panel, start=naive(eval_start))
     scored = score(signals, panel)
     run = alpha_backtest(
-        d1, h1, funding, signals, eval_start, end_ts,
-        lab_dir=work_dir / "lab", hypothesis=hypotheses["alpha"], data_hash=data_hash,
+        d1,
+        h1,
+        funding,
+        signals,
+        eval_start,
+        end_ts,
+        lab_dir=work_dir / "lab",
+        hypothesis=hypotheses["alpha"],
+        data_hash=data_hash,
     )
     cta = cta_backtest(d1, eval_start, end_ts, hypothesis=hypotheses["cta"], data_hash=data_hash)
     combo = portfolio(
-        d1, run, signals, funding, eval_start, end_ts,
-        hypotheses=hypotheses, data_hash=data_hash, trials_log=None,
+        d1,
+        run,
+        signals,
+        funding,
+        eval_start,
+        end_ts,
+        hypotheses=hypotheses,
+        data_hash=data_hash,
+        trials_log=None,
     )
     return {
         "model": model,

@@ -43,11 +43,9 @@ def _list_months(symbol: str, kind: str) -> list[str]:
             except Exception:
                 if attempt == 4:
                     raise
-                time.sleep(2 ** attempt)
+                time.sleep(2**attempt)
         keys = [
-            element.text or ""
-            for element in root.iter()
-            if element.tag.rsplit("}", 1)[-1] == "Key"
+            element.text or "" for element in root.iter() if element.tag.rsplit("}", 1)[-1] == "Key"
         ]
         for key in keys:
             if key.endswith(".zip"):

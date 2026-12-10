@@ -2,6 +2,7 @@
 > - 完整流程報告：[REPORT.md](REPORT.md)
 > - e2e 腳本、輸出與 log：[e2e/](e2e/)
 > - 測試：`pytest -q`，Rust 核心在 `crates/`
+> - 程式碼版本：vnpy-nt main（含下市處理 #10）加上 `cost_sensitivity` 計入下市成本的 #11
 
 # vnpy-nt
 
@@ -54,7 +55,7 @@
 
 ### 事後成本疊加
 
-`funding_cashflows` 以結算時點前的 signed position 計算 funding 現金流；`impact_costs` 以成交 bar 的 quote volume 估算市場衝擊，`sizes` 必填，支援 scalar 或以正規化 symbol 為 key 的 multiplier 字典。兩者都可接受 close-stamped DataFrame 或 vn.py `BarData` 列表。`apply_costs` 將每日 funding 加到 `net_pnl`、impact 從 `net_pnl` 扣除，支援 CTA pandas 與 Alpha polars daily frame；`cost_sensitivity` 固定 funding，只調整 commission、slippage 與 impact 倍數。`PortfolioAllocator` 的 `funding`、`impact_coef` 與 `impact_exponent` 會在每個 sleeve 層套用 overlay，再進行線性 replay。
+`funding_cashflows` 以結算時點前的 signed position 計算 funding 現金流；`impact_costs` 以成交 bar 的 quote volume 估算市場衝擊，`sizes` 必填，支援 scalar 或以正規化 symbol 為 key 的 multiplier 字典。兩者都可接受 close-stamped DataFrame 或 vn.py `BarData` 列表。`apply_costs` 將每日 funding 加到 `net_pnl`、impact 從 `net_pnl` 扣除，支援 CTA pandas 與 Alpha polars daily frame；`cost_sensitivity` 固定 funding 與下市成本，只調整 commission、slippage 與 impact 倍數。`PortfolioAllocator` 的 `funding`、`impact_coef` 與 `impact_exponent` 會在每個 sleeve 層套用 overlay，再進行線性 replay。
 
 成交價處理上，vn.py 原版不量化成交價；本專案僅在 `pricetick > 0` 時用 Nautilus `Price` 對成交價 tick 量化，`pricetick <= 0` 則保留原值。這是唯一的成交價語意差異；若成交價已對齊 tick，兩者結果相同。tick／lot 精度超過 9 位會回傳 `ValueError`，不觸發 Rust panic。相關係數去重時，NaN 以當日中位名次處理，標準化後輸出 0。
 

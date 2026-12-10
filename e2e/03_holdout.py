@@ -6,11 +6,10 @@ import json
 import os
 from pathlib import Path
 
+import e2e_lib as lib
 import pandas as pd
 from vnpy_nt import evaluate_holdout
 from vnpy_nt.snapshot import read_snapshot
-
-import e2e_lib as lib
 
 ROOT = lib.ROOT
 HYPOTHESES = {"alpha": ROOT / "hypotheses" / "XS-001.md", "cta": ROOT / "hypotheses" / "CTA-001.md"}
@@ -36,14 +35,22 @@ def main() -> None:
         d1 = d1.sort_values(["symbol", "ts"], kind="stable").reset_index(drop=True)
         d1 = lib.mark_dead_bars(d1)
         return lib.evaluate_period(
-            d1, h1, funding, holdout_start, summary["chosen_model"],
-            work_dir=ROOT / "work" / "holdout", hypotheses=HYPOTHESES,
+            d1,
+            h1,
+            funding,
+            holdout_start,
+            summary["chosen_model"],
+            work_dir=ROOT / "work" / "holdout",
+            hypotheses=HYPOTHESES,
             data_hash=summary["data_hash"],
         )
 
     metrics = evaluate_holdout(
-        ROOT / "holdout", "e2e_demo_1d", evaluate,
-        context=d1_research, trials_log=Path(os.environ["VNPY_NT_TRIALS_LOG"]),
+        ROOT / "holdout",
+        "e2e_demo_1d",
+        evaluate,
+        context=d1_research,
+        trials_log=Path(os.environ["VNPY_NT_TRIALS_LOG"]),
     )
     (ROOT / "results" / "holdout.json").write_text(
         json.dumps(metrics, indent=2, ensure_ascii=False, default=str)
