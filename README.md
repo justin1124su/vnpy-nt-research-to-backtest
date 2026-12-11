@@ -2,7 +2,7 @@
 > - 完整流程報告：[REPORT.md](REPORT.md)
 > - e2e 腳本、輸出與 log：[e2e/](e2e/)
 > - 測試：`pytest -q`，Rust 核心在 `crates/`
-> - 程式碼版本：vnpy-nt main（含下市處理 #10）加上 `cost_sensitivity` 計入下市成本的 #11
+> - 程式碼版本：vnpy-nt main @ `d2d737b`（已合併 #10 下市處理、#11 `cost_sensitivity` 計入下市成本）
 
 # vnpy-nt
 
