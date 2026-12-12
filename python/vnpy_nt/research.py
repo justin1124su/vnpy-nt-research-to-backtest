@@ -501,23 +501,14 @@ class _WalkForwardPipeline:
             train = train.replace([np.inf, -np.inf], np.nan)
             test = test.replace([np.inf, -np.inf], np.nan)
             train = train.dropna(subset=[label_column])
-            selected, feature_scores = self._select_features(
+            fold_signals, fold_result = self._run_fold(
                 train,
+                test,
                 features,
                 label_column,
                 fold,
                 times,
             )
-            fold_signals, fold_result = self._fit_predict_fold(
-                train,
-                test,
-                selected,
-                label_column,
-                fold,
-                times,
-            )
-            if hasattr(fold_result, "rank_ic"):
-                fold_result.rank_ic = feature_scores
             signal_frames.append(fold_signals)
             fold_results.append(fold_result)
 
@@ -553,6 +544,21 @@ class _WalkForwardPipeline:
             )
         return result
 
+    def _run_fold(
+        self,
+        train: pd.DataFrame,
+        test: pd.DataFrame,
+        features: Sequence[str],
+        label_column: str,
+        fold: WalkForwardFold,
+        times: Sequence[Any],
+    ) -> tuple[pd.DataFrame, Any]:
+        selected, scores = self._select_features(train, features, label_column, fold, times)
+        signals, result = self._fit_predict_fold(train, test, selected, label_column, fold, times)
+        if hasattr(result, "rank_ic"):
+            result.rank_ic = scores
+        return signals, result
+
     def _fit_predict_fold(
         self,
         train: pd.DataFrame,
@@ -581,6 +587,8 @@ class _WalkForwardPipeline:
         train: pd.DataFrame,
         features: Sequence[str],
         label_column: str,
+        *,
+        preferred: frozenset[str] = frozenset(),
     ) -> tuple[list[str], dict[str, float]]:
         train_day_ids = self._date_ids(train)
         feature_values = {
@@ -595,7 +603,7 @@ class _WalkForwardPipeline:
         )
         candidates = sorted(
             (name for name in features if np.isfinite(feature_scores.get(name, np.nan))),
-            key=lambda name: abs(feature_scores[name]),
+            key=lambda name: (name in preferred, abs(feature_scores[name])),
             reverse=True,
         )
         selected: list[str] = []
@@ -851,7 +859,7 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
             "min_obs": min_obs,
         }
 
-    def _fit_predict_fold(
+    def _run_fold(
         self,
         train: pd.DataFrame,
         test: pd.DataFrame,
@@ -861,6 +869,23 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
         times: Sequence[Any],
     ) -> tuple[pd.DataFrame, FoldSelection]:
         if self.model in {"equal", "rank_ic", "icir", "sharpe"}:
+            return self._fit_predict_fold(
+                train, test, features, label_column, fold, times, screen=True,
+            )
+        return super()._run_fold(train, test, features, label_column, fold, times)
+
+    def _fit_predict_fold(
+        self,
+        train: pd.DataFrame,
+        test: pd.DataFrame,
+        features: Sequence[str],
+        label_column: str,
+        fold: WalkForwardFold,
+        times: Sequence[Any],
+        *,
+        screen: bool = False,
+    ) -> tuple[pd.DataFrame, FoldSelection]:
+        if self.model in {"equal", "rank_ic", "icir", "sharpe"}:
             return self._fit_predict_combination_fold(
                 train,
                 test,
@@ -868,6 +893,7 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
                 label_column,
                 fold,
                 times,
+                screen=screen,
             )
         model_train = train.dropna(subset=[*features, label_column]) if features else train
         coefficients: dict[str, float] = {}
@@ -956,6 +982,8 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
         label_column: str,
         fold: WalkForwardFold,
         times: Sequence[Any],
+        *,
+        screen: bool,
     ) -> tuple[pd.DataFrame, FoldSelection]:
         if self.weight_window is not None:
             start_index = max(
@@ -1061,6 +1089,18 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
                     raw_weight = 0.0
             raw_weights[feature] = float(raw_weight)
 
+        feature_scores: dict[str, float] = {}
+        if screen:
+            preferred = frozenset(name for name, weight in raw_weights.items() if weight != 0.0)
+            features, feature_scores = self._screen_features(
+                train.dropna(subset=list(features), how="all"),
+                features,
+                label_column,
+                preferred=preferred,
+            )
+            raw_weights = {name: raw_weights[name] for name in features}
+            factor_stats = {name: factor_stats[name] for name in features}
+
         absolute_total = float(sum(abs(weight) for weight in raw_weights.values()))
         if absolute_total > 0 and np.isfinite(absolute_total):
             weights = {feature: weight / absolute_total for feature, weight in raw_weights.items()}
@@ -1093,7 +1133,7 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
             fold,
             list(features),
             coefficients,
-            {},
+            feature_scores,
             factor_stats,
         )
 

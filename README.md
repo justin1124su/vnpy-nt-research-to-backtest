@@ -2,8 +2,8 @@
 > - 完整流程報告：[REPORT.md](REPORT.md)
 > - e2e 腳本、輸出與 log：[e2e/](e2e/)
 > - 測試：`pytest -q`，Rust 核心在 `crates/`
-> - 程式碼版本：vnpy-nt main @ `489094e`（已合併 #10 下市處理、#11 `cost_sensitivity` 計入下市成本、#12 組合風控 `RiskOverlay`、#13 滾動 HRP、#15 線性因子合成 equal／rank_ic／icir／sharpe）
-> - REPORT.md 主流程與 holdout 結果是在 #12、#13 合併前跑的，組合是 risk parity、無 vol target。組合方法比較（`e2e/04_allocation.py`）和線性因子合成比較（`e2e/05_combine.py`）是之後另外補跑的研究段比較，沒有讀 holdout。
+> - 程式碼版本：vnpy-nt main @ `704184a`（已合併 #10 下市處理、#11 `cost_sensitivity` 計入下市成本、#12 組合風控 `RiskOverlay`、#13 滾動 HRP、#15 線性因子合成 equal／rank_ic／icir／sharpe、#16 多因子篩選修正、#17 CI）
+> - REPORT.md 主流程與 holdout 結果是在 #12、#13 合併前跑的，組合是 risk parity、無 vol target。組合方法比較（`e2e/04_allocation.py`）和線性因子合成比較（`e2e/05_combine.py`）是之後另外補跑的研究段比較，沒有讀 holdout；05 的結果是在 #16 合併前跑的。
 
 # vnpy-nt
 
@@ -52,6 +52,8 @@
 - Alpha 只在對應 `(datetime, vt_symbol)` 有真實 bar 時成交，缺 bar 時掛單保留到下一根真實 bar。`delist_penalty` 預設為 `0`；下市時成本為 `|pos| × last_close × size × delist_penalty`，多空相同，`unsealed_last_bars` 以 `vt_symbol` 對應 holdout 封存前的真實最後 bar；課程 S8 使用 `0.1`。
 - Alpha 回測的 `price_limit` 預設為 `None`，不套用 vnpy.alpha 的 A 股 ±10% 漲跌停；設定 `price_limit=0.1` 可明確重現原版限制。
 - `vnpy_nt.research.WalkForwardSplitter` 支援 rolling／expanding 視窗、label purge 與 embargo。`factor_report` 回報每日 IC、RankIC、分層報酬和頂層換手；`LinearAlphaPipeline` 與 `LgbAlphaPipeline` 共用每折資料處理和 feature screen。LGB 的 `valid_len > 0` 會從 fold train 最後切出內部 valid，並在 inner train 與 valid 之間 purge `label_horizon + embargo` 個時間點；valid 只用於 early stopping，不會 refit。
+- `LinearAlphaPipeline` 除 OLS／Ridge／Lasso 外，也可用 `equal`（`sign(mean RankIC)`）、`rank_ic`（`mean RankIC`）、`icir`（`mean RankIC / std(RankIC)`）或 `sharpe`（`mean(r) / std(r)`）合成因子；raw weights 會以絕對值總和歸一化。`weight_window` 限制每個 WF fold 內估權的最近訓練日期數，並在每個 fold step 重新估計。相關性去重時優先保留權重非零的因子，不納入所有因子皆為 NaN 的列。因子合成時 NaN 不參與當日排序，z 設為 0。Sharpe 的 `r` 是以 label 作為報酬計算的 rank-standardized factor return；若 label 本身是 rank，Sharpe 也就是對 rank 加權 label 計算。
+- 若只對 PIT 池內標的排名，請保留日期列以維持時間序列連續，把池外列的所有因子與訓練標籤設成 NaN，並在輸出訊號中排除池外列。
 - `vnpy_nt.portfolio.PortfolioAllocator` 先以 base capital 執行各 sleeve，再用固定、等權、inverse-volatility、risk-parity 或 HRP 權重於 Rust 中重播成交；scale 只使用 netting、成本與收盤 MTM 後的同一條 portfolio equity。支援日／週／月排程、drift 再平衡與同時間點成交淨額化。持倉商品缺少日線 open 時，再平衡數量會延至第一個有 open 的日期成交，並以 `deferred_rebalance_qty` 回報每日尚未執行的絕對數量總和；close 缺值沿用前收。
 
 #### HRP（滾動）

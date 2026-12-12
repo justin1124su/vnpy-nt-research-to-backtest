@@ -664,6 +664,58 @@ def test_linear_combination_min_obs_and_empty_features_return_zero_signals() -> 
     assert empty_signals["signal"].eq(0.0).all()
 
 
+def test_linear_combination_sparse_factor_cannot_screen_out_a_usable_factor() -> None:
+    frame = pd.DataFrame(
+        [
+            (day, f"S{i}", i if day.day in (1, 4) else np.nan, rank, i)
+            for day in pd.date_range("2024-01-01", periods=4)
+            for i, rank in enumerate([0, 1, 2, 4, 3])
+        ],
+        columns=["datetime", "vt_symbol", "sparse", "usable", "label"],
+    )
+    result = LinearAlphaPipeline(
+        WalkForwardSplitter(3, 1), model="rank_ic", min_obs=2,
+    ).run(frame, ["sparse", "usable"])
+    fold = result.folds[0]
+
+    assert fold.rank_ic["sparse"] > fold.rank_ic["usable"]
+    assert fold.selected_features == ["usable"]
+    assert fold.coefficients["usable"] == 1.0
+    assert result.signals["signal"].ne(0).any()
+
+
+def test_linear_combination_screen_ignores_rows_with_all_factors_missing() -> None:
+    frame = pd.DataFrame(
+        [
+            (day, f"S{i}", a, b, label)
+            for day, rows in zip(
+                pd.date_range("2024-01-01", periods=4),
+                [
+                    [(3, 2, 0), (0, 0, 3), (1, 1, 1), (2, 3, 2)],
+                    [(0, 1, 1), (3, 3, 0), (1, 2, 2), (2, 0, 3)],
+                    [(1, 1, 2), (0, 0, 1), (2, 3, 3), (3, 2, 0)],
+                    [(0, 1, 3), (3, 0, 1), (1, 2, 2), (2, 3, 0)],
+                ],
+                strict=True,
+            )
+            for i, (a, b, label) in enumerate(rows)
+        ],
+        columns=["datetime", "vt_symbol", "a", "b", "label"],
+    )
+    outside = frame.loc[frame["vt_symbol"].eq("S0")].assign(vt_symbol="outside", a=np.nan, b=np.nan)
+    pipeline = LinearAlphaPipeline(
+        WalkForwardSplitter(3, 1), model="rank_ic", min_obs=2,
+    )
+    baseline = pipeline.run(frame, ["a", "b"])
+    extended = pipeline.run(pd.concat([frame, outside], ignore_index=True), ["a", "b"])
+
+    assert baseline.folds[0].selected_features == ["a", "b"]
+    assert extended.folds[0].selected_features == baseline.folds[0].selected_features
+    assert extended.folds[0].coefficients == baseline.folds[0].coefficients
+    eligible = extended.signals.loc[extended.signals["vt_symbol"].ne("outside")]
+    pd.testing.assert_frame_equal(eligible.reset_index(drop=True), baseline.signals)
+
+
 def test_linear_combination_signal_uses_weighted_daily_ranks_and_keeps_nan_rows() -> None:
     frame = _combination_data()
     dates = sorted(frame["datetime"].unique())
