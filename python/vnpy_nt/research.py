@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from collections.abc import Iterable, Sequence
-from dataclasses import dataclass
+from dataclasses import dataclass, field
 from inspect import signature
 from pathlib import Path
 from typing import Any
@@ -373,6 +373,7 @@ class FoldSelection:
     selected_features: list[str]
     coefficients: dict[str, float]
     rank_ic: dict[str, float]
+    factor_stats: dict[str, dict[str, float]] = field(default_factory=dict)
 
 
 @dataclass
@@ -812,11 +813,23 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
         corr_threshold: float = 0.7,
         ic_min: float = 0.01,
         processors: Sequence[Any] | None = None,
+        weight_window: int | None = None,
+        min_obs: int = 20,
     ) -> None:
-        if model not in {"ols", "ridge", "lasso"}:
-            raise ValueError("model 必須是 ols、ridge 或 lasso")
+        if model not in {"ols", "ridge", "lasso", "equal", "rank_ic", "icir", "sharpe"}:
+            raise ValueError(
+                "model 必須是 ols、ridge、lasso、equal、rank_ic、icir 或 sharpe"
+            )
         if alpha < 0 or not -1 <= corr_threshold <= 1 or ic_min < 0:
             raise ValueError("alpha、corr_threshold 或 ic_min 超出有效範圍")
+        if not isinstance(min_obs, int) or isinstance(min_obs, bool) or min_obs < 2:
+            raise ValueError("min_obs 必須是大於或等於 2 的整數")
+        if weight_window is not None and (
+            not isinstance(weight_window, int)
+            or isinstance(weight_window, bool)
+            or weight_window < min_obs
+        ):
+            raise ValueError("weight_window 必須是 None 或大於或等於 min_obs 的整數")
         super().__init__(
             splitter,
             corr_threshold,
@@ -826,12 +839,16 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
         )
         self.model = model
         self.alpha = alpha
+        self.weight_window = weight_window
+        self.min_obs = min_obs
         self._trial_init_params = {
             "model": model,
             "alpha": alpha,
             "corr_threshold": corr_threshold,
             "ic_min": ic_min,
             "processors": [_callable_name(processor) for processor in self.processors],
+            "weight_window": weight_window,
+            "min_obs": min_obs,
         }
 
     def _fit_predict_fold(
@@ -843,6 +860,15 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
         fold: WalkForwardFold,
         times: Sequence[Any],
     ) -> tuple[pd.DataFrame, FoldSelection]:
+        if self.model in {"equal", "rank_ic", "icir", "sharpe"}:
+            return self._fit_predict_combination_fold(
+                train,
+                test,
+                features,
+                label_column,
+                fold,
+                times,
+            )
         model_train = train.dropna(subset=[*features, label_column]) if features else train
         coefficients: dict[str, float] = {}
         if features and len(model_train):
@@ -893,6 +919,183 @@ class LinearAlphaPipeline(_WalkForwardPipeline):
                 }
             )
         return signals, FoldSelection(fold, list(features), coefficients, {})
+
+    @staticmethod
+    def _finite_mean_std(values: Sequence[float]) -> tuple[np.ndarray, float, float]:
+        finite = np.asarray(values, dtype=float)
+        finite = finite[np.isfinite(finite)]
+        if not len(finite):
+            return finite, float("nan"), float("nan")
+        mean = float(np.mean(finite))
+        std = float(np.std(finite, ddof=1)) if len(finite) > 1 else float("nan")
+        if np.isfinite(std) and std <= 1e-12 * float(np.max(np.abs(finite))):
+            std = 0.0
+        return finite, mean, std
+
+    @staticmethod
+    def _rank_standardize_finite(
+        day_ids: Sequence[int],
+        values: Sequence[float],
+    ) -> np.ndarray:
+        day_id_array = np.asarray(day_ids, dtype=np.int64)
+        value_array = np.asarray(values, dtype=float)
+        standardized = np.zeros(len(value_array), dtype=float)
+        finite = np.isfinite(value_array)
+        if finite.any():
+            standardized[finite] = _core.cs_rank_standardize(
+                day_id_array[finite].tolist(),
+                value_array[finite].tolist(),
+            )
+        return standardized
+
+    def _fit_predict_combination_fold(
+        self,
+        train: pd.DataFrame,
+        test: pd.DataFrame,
+        features: Sequence[str],
+        label_column: str,
+        fold: WalkForwardFold,
+        times: Sequence[Any],
+    ) -> tuple[pd.DataFrame, FoldSelection]:
+        if self.weight_window is not None:
+            start_index = max(
+                fold.train_start_index,
+                fold.train_end_index - self.weight_window,
+            )
+            window_start = pd.Timestamp(times[start_index])
+            window = train.loc[train["datetime"] >= window_start]
+        else:
+            window = train
+        day_ids = self._date_ids(window)
+        day_id_array = np.asarray(day_ids, dtype=np.int64)
+        label_values = window[label_column].to_numpy(dtype=float)
+        raw_weights: dict[str, float] = {}
+        factor_stats: dict[str, dict[str, float]] = {}
+
+        for feature in features:
+            values = window[feature].to_numpy(dtype=float)
+            value_list = values.tolist()
+            daily_metrics = _core.factor_daily_metrics(
+                day_ids,
+                value_list,
+                label_values.tolist(),
+            )
+            rank_ic_values, rank_ic_mean, rank_ic_std = self._finite_mean_std(
+                [row[2] for row in daily_metrics]
+            )
+
+            z_values = self._rank_standardize_finite(
+                day_ids,
+                values,
+            )
+            n_days = int(day_id_array.max()) + 1 if day_id_array.size else 0
+            daily_returns: list[float] = []
+            if n_days:
+                with np.errstate(over="ignore", invalid="ignore"):
+                    products = z_values * label_values
+                finite_products = np.isfinite(products)
+                numerators = np.bincount(
+                    day_id_array,
+                    weights=np.where(finite_products, products, 0.0),
+                    minlength=n_days,
+                )
+                denominators = np.bincount(
+                    day_id_array,
+                    weights=np.abs(z_values),
+                    minlength=n_days,
+                )
+                present_days = np.bincount(day_id_array, minlength=n_days) > 0
+                invalid_products = (
+                    np.bincount(
+                        day_id_array,
+                        weights=(~finite_products).astype(float),
+                        minlength=n_days,
+                    )
+                    > 0
+                )
+                valid_days = (
+                    present_days
+                    & (denominators > 0)
+                    & np.isfinite(numerators)
+                    & np.isfinite(denominators)
+                    & ~invalid_products
+                )
+                day_returns = numerators[valid_days] / denominators[valid_days]
+                daily_returns = day_returns[np.isfinite(day_returns)].tolist()
+            return_values, return_mean, return_std = self._finite_mean_std(daily_returns)
+
+            icir = (
+                rank_ic_mean / rank_ic_std
+                if np.isfinite(rank_ic_mean) and np.isfinite(rank_ic_std) and rank_ic_std > 0
+                else float("nan")
+            )
+            sharpe = (
+                return_mean / return_std
+                if np.isfinite(return_mean) and np.isfinite(return_std) and return_std > 0
+                else float("nan")
+            )
+            factor_stats[feature] = {
+                "rank_ic_mean": rank_ic_mean,
+                "rank_ic_std": rank_ic_std,
+                "icir": float(icir),
+                "ret_mean": return_mean,
+                "ret_std": return_std,
+                "sharpe": float(sharpe),
+                "n_days": float(len(rank_ic_values)),
+            }
+
+            if self.model in {"equal", "rank_ic"}:
+                if len(rank_ic_values) < self.min_obs or not np.isfinite(rank_ic_mean):
+                    raw_weight = 0.0
+                elif self.model == "equal":
+                    raw_weight = float(np.sign(rank_ic_mean))
+                else:
+                    raw_weight = rank_ic_mean
+            elif self.model == "icir":
+                raw_weight = icir if np.isfinite(icir) else 0.0
+                if len(rank_ic_values) < self.min_obs:
+                    raw_weight = 0.0
+            else:
+                raw_weight = sharpe if np.isfinite(sharpe) else 0.0
+                if len(return_values) < self.min_obs:
+                    raw_weight = 0.0
+            raw_weights[feature] = float(raw_weight)
+
+        absolute_total = float(sum(abs(weight) for weight in raw_weights.values()))
+        if absolute_total > 0 and np.isfinite(absolute_total):
+            weights = {feature: weight / absolute_total for feature, weight in raw_weights.items()}
+        else:
+            weights = dict.fromkeys(raw_weights, 0.0)
+
+        if features and any(weight != 0 for weight in weights.values()) and not test.empty:
+            test_day_ids = self._date_ids(test)
+            signal_values = np.zeros(len(test), dtype=float)
+            for feature, weight in weights.items():
+                if weight == 0:
+                    continue
+                standardized = self._rank_standardize_finite(
+                    test_day_ids,
+                    test[feature].to_numpy(dtype=float),
+                )
+                signal_values += weight * standardized
+        else:
+            signal_values = np.zeros(len(test), dtype=float)
+
+        signals = pd.DataFrame(
+            {
+                "datetime": test["datetime"].to_numpy(),
+                "vt_symbol": test["vt_symbol"].to_numpy(),
+                "signal": signal_values,
+            }
+        )
+        coefficients = {"intercept": 0.0, **weights}
+        return signals, FoldSelection(
+            fold,
+            list(features),
+            coefficients,
+            {},
+            factor_stats,
+        )
 
 
 class LgbAlphaPipeline(_WalkForwardPipeline):

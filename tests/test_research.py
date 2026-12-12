@@ -10,6 +10,7 @@ from vnpy.alpha.dataset.processor import (
     process_replace_inf,
     process_robust_zscore_norm,
 )
+from vnpy_nt import _core
 from vnpy_nt.research import (
     LgbAlphaPipeline,
     LinearAlphaPipeline,
@@ -141,6 +142,142 @@ def _linear_data(seed: int = 11) -> pd.DataFrame:
     return pd.DataFrame(rows)
 
 
+def _combination_data(
+    periods: int = 25,
+    n_symbols: int = 20,
+    seed: int = 37,
+) -> pd.DataFrame:
+    rng = np.random.default_rng(seed)
+    rows = []
+    for day in pd.date_range("2024-01-01", periods=periods, freq="D"):
+        positive = rng.normal(size=n_symbols)
+        negative = rng.normal(size=n_symbols)
+        label = positive - negative + rng.normal(scale=0.1, size=n_symbols)
+        for symbol_index in range(n_symbols):
+            rows.append(
+                {
+                    "datetime": day,
+                    "vt_symbol": f"S{symbol_index:02}",
+                    "positive": positive[symbol_index],
+                    "negative": negative[symbol_index],
+                    "label": label[symbol_index],
+                }
+            )
+    return pd.DataFrame(rows)
+
+
+def _combination_pipeline(
+    model: str,
+    weight_window: int | None = None,
+    min_obs: int = 10,
+) -> LinearAlphaPipeline:
+    return LinearAlphaPipeline(
+        splitter=WalkForwardSplitter(train_len=20, test_len=5, min_train=20),
+        model=model,
+        corr_threshold=0.7,
+        ic_min=0.01,
+        weight_window=weight_window,
+        min_obs=min_obs,
+    )
+
+
+def _direct_combination_fold(
+    pipeline: LinearAlphaPipeline,
+    frame: pd.DataFrame,
+    features: list[str],
+    train_periods: int = 20,
+) -> tuple[pd.DataFrame, object]:
+    dates = sorted(frame["datetime"].dropna().unique())
+    train_dates = dates[:train_periods]
+    train = frame.loc[frame["datetime"].isin(train_dates)].copy()
+    test = frame.loc[~frame["datetime"].isin(train_dates)].copy()
+    fold = pipeline.splitter.split(dates)[0]
+    signals, result = pipeline._fit_predict_fold(
+        train,
+        test,
+        features,
+        "label",
+        fold,
+        dates,
+    )
+    return signals, result
+
+
+def _hand_combination_weights(
+    frame: pd.DataFrame,
+    fold,
+    features: list[str],
+    model: str,
+    weight_window: int | None,
+    min_obs: int,
+) -> dict[str, float]:
+    train = frame.loc[frame["datetime"] <= fold.train_end].dropna(subset=["label"])
+    dates = sorted(train["datetime"].dropna().unique())
+    if weight_window is not None:
+        dates = dates[-weight_window:]
+    window = train.loc[train["datetime"].isin(dates)]
+    raw_weights = {}
+    for feature in features:
+        rank_ics = []
+        factor_returns = []
+        for _, day in window.groupby("datetime", sort=True):
+            rank_ic = spearmanr(day[feature], day["label"]).statistic
+            if np.isfinite(rank_ic):
+                rank_ics.append(float(rank_ic))
+            z = np.asarray(
+                _core.cs_rank_standardize(
+                    [0] * len(day),
+                    day[feature].to_numpy(dtype=float).tolist(),
+                )
+            )
+            denominator = np.abs(z).sum()
+            if denominator > 0:
+                factor_returns.append(
+                    float(np.dot(z, day["label"].to_numpy(dtype=float)) / denominator)
+                )
+
+        rank_ic_mean = float(np.mean(rank_ics)) if rank_ics else float("nan")
+        rank_ic_std = float(np.std(rank_ics, ddof=1)) if len(rank_ics) > 1 else float("nan")
+        return_mean = float(np.mean(factor_returns)) if factor_returns else float("nan")
+        return_std = (
+            float(np.std(factor_returns, ddof=1)) if len(factor_returns) > 1 else float("nan")
+        )
+        if model == "equal":
+            raw_weight = (
+                float(np.sign(rank_ic_mean))
+                if len(rank_ics) >= min_obs and np.isfinite(rank_ic_mean)
+                else 0.0
+            )
+        elif model == "rank_ic":
+            raw_weight = (
+                rank_ic_mean if len(rank_ics) >= min_obs and np.isfinite(rank_ic_mean) else 0.0
+            )
+        elif model == "icir":
+            raw_weight = (
+                rank_ic_mean / rank_ic_std
+                if len(rank_ics) >= min_obs
+                and np.isfinite(rank_ic_mean)
+                and np.isfinite(rank_ic_std)
+                and rank_ic_std > 0
+                else 0.0
+            )
+        else:
+            raw_weight = (
+                return_mean / return_std
+                if len(factor_returns) >= min_obs
+                and np.isfinite(return_mean)
+                and np.isfinite(return_std)
+                and return_std > 0
+                else 0.0
+            )
+        raw_weights[feature] = float(raw_weight)
+
+    absolute_total = sum(abs(weight) for weight in raw_weights.values())
+    if absolute_total == 0:
+        return dict.fromkeys(raw_weights, 0.0)
+    return {feature: weight / absolute_total for feature, weight in raw_weights.items()}
+
+
 def _nonlinear_data(
     periods: int = 160,
     n_symbols: int = 32,
@@ -224,6 +361,17 @@ def test_linear_pipeline_is_fold_local_and_deduplicates_features() -> None:
     assert baseline.folds[0].selected_features == ["signal_feature"]
     assert baseline.folds[0].selected_features == changed.folds[0].selected_features
     assert baseline.folds[0].coefficients == changed.folds[0].coefficients
+    assert baseline.folds[0].factor_stats == {}
+    changed_weight_config = LinearAlphaPipeline(
+        model="ols",
+        corr_threshold=0.9,
+        ic_min=0.01,
+        splitter=splitter,
+        weight_window=2,
+        min_obs=2,
+    ).run(frame, ["signal_feature", "duplicate", "noise"])
+    pd.testing.assert_frame_equal(baseline.signals, changed_weight_config.signals)
+    assert baseline.folds[0].coefficients == changed_weight_config.folds[0].coefficients
     signal_and_label = baseline.signals.merge(
         frame[["datetime", "vt_symbol", "label"]],
         on=["datetime", "vt_symbol"],
@@ -233,6 +381,380 @@ def test_linear_pipeline_is_fold_local_and_deduplicates_features() -> None:
         include_groups=False,
     )
     assert daily_rank_ic.mean() > 0
+
+
+def test_linear_equal_combination_uses_signed_rank_ic_weights() -> None:
+    frame = _combination_data()
+    result = _combination_pipeline("equal").run(frame, ["positive", "negative"])
+    fold = result.folds[0]
+
+    assert set(fold.selected_features) == {"positive", "negative"}
+    assert fold.factor_stats["positive"]["rank_ic_mean"] > 0
+    assert fold.factor_stats["negative"]["rank_ic_mean"] < 0
+    assert fold.coefficients["intercept"] == 0.0
+    assert fold.coefficients["positive"] == pytest.approx(0.5)
+    assert fold.coefficients["negative"] == pytest.approx(-0.5)
+
+
+@pytest.mark.parametrize("model", ["rank_ic", "icir", "sharpe"])
+def test_linear_combination_weights_match_daily_reference(model: str) -> None:
+    frame = _combination_data()
+    pipeline = _combination_pipeline(model, weight_window=18, min_obs=10)
+    result = pipeline.run(frame, ["positive", "negative"])
+    fold = result.folds[0]
+    assert pipeline._trial_init_params["weight_window"] == 18
+    assert pipeline._trial_init_params["min_obs"] == 10
+    expected = _hand_combination_weights(
+        frame,
+        fold.fold,
+        fold.selected_features,
+        model,
+        weight_window=18,
+        min_obs=10,
+    )
+
+    assert set(fold.selected_features) == {"positive", "negative"}
+    for feature in fold.selected_features:
+        assert fold.coefficients[feature] == pytest.approx(
+            expected[feature],
+            rel=1e-12,
+            abs=1e-12,
+        )
+        assert fold.factor_stats[feature]["n_days"] == 18
+        assert np.isfinite(fold.factor_stats[feature]["rank_ic_mean"])
+        assert np.isfinite(fold.factor_stats[feature]["ret_mean"])
+
+
+def test_linear_icir_penalizes_higher_daily_ic_variance() -> None:
+    dates = pd.date_range("2024-01-01", periods=21, freq="D")
+    stable_pairs = ([1, 0, 2, 3, 4], [1, 2, 0, 3, 4])
+    variable_pairs = ([0, 1, 2, 3, 4], [2, 1, 0, 3, 4])
+    rows = []
+    for day_index, day in enumerate(dates[:20]):
+        stable = stable_pairs[day_index % 2]
+        variable = variable_pairs[day_index % 2]
+        for symbol_index in range(5):
+            rows.append(
+                {
+                    "datetime": day,
+                    "vt_symbol": f"S{symbol_index}",
+                    "stable": stable[symbol_index],
+                    "variable": variable[symbol_index],
+                    "label": symbol_index,
+                }
+            )
+    for symbol_index in range(5):
+        rows.append(
+            {
+                "datetime": dates[20],
+                "vt_symbol": f"S{symbol_index}",
+                "stable": float(symbol_index),
+                "variable": float(symbol_index),
+                "label": float(symbol_index),
+            }
+        )
+    frame = pd.DataFrame(rows)
+    pipeline = LinearAlphaPipeline(
+        splitter=WalkForwardSplitter(train_len=20, test_len=1, min_train=20),
+        model="icir",
+        weight_window=20,
+        min_obs=20,
+    )
+    _, fold = _direct_combination_fold(
+        pipeline,
+        frame,
+        ["stable", "variable"],
+    )
+
+    stable_stats = fold.factor_stats["stable"]
+    variable_stats = fold.factor_stats["variable"]
+    assert stable_stats["rank_ic_mean"] == pytest.approx(0.8)
+    assert variable_stats["rank_ic_mean"] == pytest.approx(0.8)
+    assert variable_stats["rank_ic_std"] > stable_stats["rank_ic_std"]
+    assert abs(fold.coefficients["stable"]) > abs(fold.coefficients["variable"])
+
+
+@pytest.mark.parametrize(
+    ("model", "ratio_key", "std_key"),
+    [("icir", "icir", "rank_ic_std"), ("sharpe", "sharpe", "ret_std")],
+)
+def test_linear_ratio_weights_zero_for_constant_daily_statistics(
+    model: str,
+    ratio_key: str,
+    std_key: str,
+) -> None:
+    dates = pd.date_range("2024-01-01", periods=25, freq="D")
+    rows = [
+        {
+            "datetime": day,
+            "vt_symbol": f"S{symbol_index}",
+            "feature": float(symbol_index),
+            "label": float(symbol_index),
+        }
+        for day in dates
+        for symbol_index in range(5)
+    ]
+    frame = pd.DataFrame(rows)
+    pipeline = LinearAlphaPipeline(
+        splitter=WalkForwardSplitter(train_len=20, test_len=5, min_train=20),
+        model=model,
+        weight_window=20,
+        min_obs=20,
+    )
+    result = pipeline.run(frame, ["feature"])
+    fold = result.folds[0]
+    stats = fold.factor_stats["feature"]
+
+    assert fold.selected_features == ["feature"]
+    assert stats[std_key] == 0.0
+    assert np.isnan(stats[ratio_key])
+    assert fold.coefficients["feature"] == 0.0
+
+
+def test_linear_sharpe_weights_and_signals_are_invariant_to_label_scale() -> None:
+    frame = _combination_data()
+    baseline = _combination_pipeline("sharpe", weight_window=18, min_obs=10).run(
+        frame,
+        ["positive", "negative"],
+    )
+    scaled_frame = frame.copy()
+    scaled_frame["label"] *= 1e-14
+    scaled = _combination_pipeline("sharpe", weight_window=18, min_obs=10).run(
+        scaled_frame,
+        ["positive", "negative"],
+    )
+
+    baseline_fold = baseline.folds[0]
+    scaled_fold = scaled.folds[0]
+    features = baseline_fold.selected_features
+    baseline_weights = np.asarray(
+        [baseline_fold.coefficients[feature] for feature in features],
+        dtype=float,
+    )
+    scaled_weights = np.asarray(
+        [scaled_fold.coefficients[feature] for feature in features],
+        dtype=float,
+    )
+    assert set(features) == {"positive", "negative"}
+    assert np.all(baseline_weights != 0)
+    assert np.all(scaled_weights != 0)
+    assert np.max(np.abs(scaled_weights - baseline_weights)) <= 1e-9 * np.max(
+        np.abs(baseline_weights)
+    )
+
+    baseline_signals = baseline.signals["signal"].to_numpy(dtype=float)
+    scaled_signals = scaled.signals["signal"].to_numpy(dtype=float)
+    assert np.max(np.abs(baseline_signals)) > 0
+    assert np.max(np.abs(scaled_signals - baseline_signals)) <= 1e-9 * np.max(
+        np.abs(baseline_signals)
+    )
+
+
+def test_linear_combination_weight_window_limits_training_statistics() -> None:
+    frame = _combination_data()
+    pipeline = _combination_pipeline("rank_ic", weight_window=10, min_obs=5)
+    _, baseline = _direct_combination_fold(pipeline, frame, ["positive", "negative"])
+    dates = sorted(frame["datetime"].unique())
+
+    changed_before = frame.copy()
+    before_window = changed_before["datetime"].isin(dates[:10])
+    changed_before.loc[before_window, ["positive", "negative", "label"]] = 1e6
+    _, before_result = _direct_combination_fold(
+        pipeline,
+        changed_before,
+        ["positive", "negative"],
+    )
+    assert baseline.coefficients == before_result.coefficients
+
+    changed_inside = frame.copy()
+    inside_window = changed_inside["datetime"].isin(dates[10:20])
+    changed_inside.loc[inside_window, "label"] = -changed_inside.loc[inside_window, "positive"]
+    _, inside_result = _direct_combination_fold(
+        pipeline,
+        changed_inside,
+        ["positive", "negative"],
+    )
+    assert not np.allclose(
+        [
+            baseline.coefficients["positive"],
+            baseline.coefficients["negative"],
+        ],
+        [
+            inside_result.coefficients["positive"],
+            inside_result.coefficients["negative"],
+        ],
+    )
+
+
+def test_linear_combination_window_uses_fold_dates_with_missing_labels() -> None:
+    frame = _combination_data()
+    pipeline = _combination_pipeline("rank_ic", weight_window=10, min_obs=5)
+    dates = sorted(frame["datetime"].unique())
+    fold = pipeline.splitter.split(dates)[0]
+
+    train = frame.loc[frame["datetime"].isin(dates[:20])].copy()
+    train.loc[train["datetime"].isin(dates[18:20]), "label"] = np.nan
+    train = train.dropna(subset=["label"])
+    test = frame.loc[frame["datetime"].isin(dates[20:])].copy()
+    _, baseline = pipeline._fit_predict_fold(
+        train,
+        test,
+        ["positive", "negative"],
+        "label",
+        fold,
+        dates,
+    )
+
+    changed = frame.copy()
+    changed.loc[changed["datetime"].eq(dates[9]), "label"] = -changed.loc[
+        changed["datetime"].eq(dates[9]), "positive"
+    ]
+    changed_train = changed.loc[changed["datetime"].isin(dates[:20])].copy()
+    changed_train.loc[changed_train["datetime"].isin(dates[18:20]), "label"] = np.nan
+    changed_train = changed_train.dropna(subset=["label"])
+    _, changed_fold = pipeline._fit_predict_fold(
+        changed_train,
+        test,
+        ["positive", "negative"],
+        "label",
+        fold,
+        dates,
+    )
+
+    assert baseline.coefficients == changed_fold.coefficients
+
+
+def test_linear_combination_predictions_are_independent_of_test_labels() -> None:
+    frame = _combination_data()
+    pipeline = _combination_pipeline("rank_ic", weight_window=15, min_obs=10)
+    baseline_signals, baseline = _direct_combination_fold(
+        pipeline,
+        frame,
+        ["positive", "negative"],
+    )
+    changed = frame.copy()
+    test_dates = sorted(frame["datetime"].unique())[20:]
+    test_mask = changed["datetime"].isin(test_dates)
+    changed.loc[test_mask, "label"] = np.arange(test_mask.sum(), dtype=float) * 1e6
+    changed_signals, changed_fold = _direct_combination_fold(
+        pipeline,
+        changed,
+        ["positive", "negative"],
+    )
+
+    pd.testing.assert_frame_equal(baseline_signals, changed_signals)
+    assert baseline.coefficients == changed_fold.coefficients
+
+
+def test_linear_combination_min_obs_and_empty_features_return_zero_signals() -> None:
+    frame = _combination_data()
+    pipeline = _combination_pipeline("rank_ic", min_obs=21)
+    signals, fold = _direct_combination_fold(
+        pipeline,
+        frame,
+        ["positive", "negative"],
+    )
+
+    assert fold.coefficients["positive"] == 0.0
+    assert fold.coefficients["negative"] == 0.0
+    assert signals["signal"].eq(0.0).all()
+
+    empty_signals, empty_fold = _direct_combination_fold(pipeline, frame, [])
+    assert empty_fold.coefficients == {"intercept": 0.0}
+    assert empty_signals["signal"].eq(0.0).all()
+
+
+def test_linear_combination_signal_uses_weighted_daily_ranks_and_keeps_nan_rows() -> None:
+    frame = _combination_data()
+    dates = sorted(frame["datetime"].unique())
+    missing = frame["datetime"].eq(dates[20]) & frame["vt_symbol"].eq("S00")
+    frame.loc[missing, "positive"] = np.nan
+    pipeline = _combination_pipeline("rank_ic", weight_window=15, min_obs=10)
+    signals, fold = _direct_combination_fold(
+        pipeline,
+        frame,
+        ["positive", "negative"],
+    )
+    test = frame.loc[frame["datetime"].isin(dates[20:])]
+    expected = []
+    for _, day in test.groupby("datetime", sort=True):
+        day_signal = np.zeros(len(day), dtype=float)
+        for feature in ("positive", "negative"):
+            values = day[feature].to_numpy(dtype=float)
+            finite = np.isfinite(values)
+            standardized = np.zeros(len(day), dtype=float)
+            if finite.any():
+                standardized[finite] = _core.cs_rank_standardize(
+                    [0] * int(finite.sum()),
+                    values[finite].tolist(),
+                )
+            day_signal += fold.coefficients[feature] * standardized
+        expected.extend(day_signal.tolist())
+
+    assert len(signals) == len(test)
+    assert np.isfinite(signals["signal"]).all()
+    np.testing.assert_allclose(signals["signal"], expected)
+
+
+def test_linear_combination_nan_rows_do_not_change_weights_or_finite_signals() -> None:
+    frame = _combination_data()
+    pipeline = _combination_pipeline("sharpe", weight_window=15, min_obs=10)
+    baseline_signals, baseline_fold = _direct_combination_fold(
+        pipeline,
+        frame,
+        ["positive", "negative"],
+    )
+    dates = sorted(frame["datetime"].unique())
+    extra_rows = [
+        {
+            "datetime": day,
+            "vt_symbol": f"N{symbol_index:02}",
+            "positive": np.nan,
+            "negative": np.nan,
+            "label": 1e6 + symbol_index,
+        }
+        for day in dates
+        for symbol_index in range(3)
+    ]
+    extended = pd.concat([frame, pd.DataFrame(extra_rows)], ignore_index=True)
+    extended_signals, extended_fold = _direct_combination_fold(
+        pipeline,
+        extended,
+        ["positive", "negative"],
+    )
+
+    baseline_weights = np.asarray(
+        [baseline_fold.coefficients[name] for name in baseline_fold.selected_features]
+    )
+    extended_weights = np.asarray(
+        [extended_fold.coefficients[name] for name in baseline_fold.selected_features]
+    )
+    assert np.any(baseline_weights != 0.0)
+    np.testing.assert_allclose(extended_weights, baseline_weights, rtol=1e-12, atol=1e-12)
+
+    baseline_finite = baseline_signals.loc[
+        baseline_signals["vt_symbol"].str.startswith("S")
+    ].reset_index(drop=True)
+    extended_finite = extended_signals.loc[
+        extended_signals["vt_symbol"].str.startswith("S")
+    ].reset_index(drop=True)
+    pd.testing.assert_frame_equal(extended_finite, baseline_finite)
+
+
+@pytest.mark.parametrize(
+    "params",
+    [
+        {"min_obs": 1},
+        {"min_obs": 2.0},
+        {"min_obs": True},
+        {"weight_window": 1},
+        {"weight_window": 19, "min_obs": 20},
+        {"weight_window": 2.0},
+    ],
+)
+def test_linear_combination_window_validation(params: dict[str, object]) -> None:
+    with pytest.raises(ValueError):
+        LinearAlphaPipeline(None, **params)
 
 
 @pytest.mark.parametrize("with_trials_log", [False, True])
