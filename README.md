@@ -3,7 +3,7 @@
 > - e2e 腳本、輸出與 log：[e2e/](e2e/)
 > - 測試：`pytest -q`，Rust 核心在 `crates/`
 > - 程式碼版本：vnpy-nt main @ `704184a`（已合併 #10 下市處理、#11 `cost_sensitivity` 計入下市成本、#12 組合風控 `RiskOverlay`、#13 滾動 HRP、#15 線性因子合成 equal／rank_ic／icir／sharpe、#16 多因子篩選修正、#17 CI）
-> - REPORT.md 主流程與 holdout 結果是在 #12、#13 合併前跑的，組合是 risk parity、無 vol target。組合方法比較（`e2e/04_allocation.py`）和線性因子合成比較（`e2e/05_combine.py`）是之後另外補跑的研究段比較，沒有讀 holdout；05 的結果是在 #16 合併前跑的。
+> - REPORT.md 主流程與 holdout 結果是在 #12、#13 合併前跑的，組合是 risk parity、無 vol target。組合方法比較（`e2e/04_allocation.py`）和線性因子合成比較（`e2e/05_combine.py`）是之後另外補跑的研究段比較，沒有讀 holdout；05 是用 `704184a` 重跑的結果，池外列的因子和 label 都已遮蔽（vnpy-nt PR #18 合併前的 e2e 版本）。
 
 # vnpy-nt
 

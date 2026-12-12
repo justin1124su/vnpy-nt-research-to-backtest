@@ -189,7 +189,7 @@ def main() -> None:
     membership, _ = lib.universe(d1)
     panel, features = lib.build_panel(d1, membership)
     frame = panel[["datetime", "vt_symbol", *features, "label"]].copy()
-    frame.loc[~panel["member"].to_numpy(), features] = np.nan
+    frame.loc[~panel["member"].to_numpy(), [*features, "label"]] = np.nan
     log(f"panel rows={len(panel)} features={len(features)}")
 
     jobs = int(os.environ.get("E2E_COMBINE_JOBS", "1"))
