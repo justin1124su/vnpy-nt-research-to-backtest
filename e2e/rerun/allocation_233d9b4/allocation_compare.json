@@ -1,0 +1,120 @@
+{
+  "data_hash": "f82f2dc8f07e425e45d6953a002ac3f9f5026ad652045ca6b6b313b600f33ed0",
+  "period": [
+    "2024-01-05 00:00:00+00:00",
+    "2025-12-01 00:00:00+00:00"
+  ],
+  "reference_total_return": -0.08672429654971447,
+  "previous_total_return": -0.08672429654971447,
+  "hrp_vs_inverse_vol_max_weight_gap": 4.440892098500626e-16,
+  "rows": [
+    {
+      "risk": "none",
+      "method": "equal",
+      "gross_sharpe": -0.6649947627863348,
+      "net_sharpe": -0.8790323735583826,
+      "annual_turnover": 58.25502189499603,
+      "annual_cost": 0.06203251489500959,
+      "max_drawdown": -0.5358563945269208,
+      "total_return": -0.4367788807961952,
+      "annual_vol": 0.28966481996973636,
+      "rebalances": 25,
+      "cost": 232510.57118153264
+    },
+    {
+      "risk": "none",
+      "method": "inverse_vol",
+      "gross_sharpe": -0.18806924362596394,
+      "net_sharpe": -0.4516296914947161,
+      "annual_turnover": 19.996881369553545,
+      "annual_cost": 0.01944909187930859,
+      "max_drawdown": -0.14766150817785828,
+      "total_return": -0.06653660598891242,
+      "annual_vol": 0.0738744723431065,
+      "rebalances": 25,
+      "cost": 74431.01494650418
+    },
+    {
+      "risk": "none",
+      "method": "risk_parity",
+      "gross_sharpe": -0.3802508165332896,
+      "net_sharpe": -0.6115102243937908,
+      "annual_turnover": 17.459244379314022,
+      "annual_cost": 0.01693025692078733,
+      "max_drawdown": -0.1660947381966098,
+      "total_return": -0.08672429654971447,
+      "annual_vol": 0.07336862910224419,
+      "rebalances": 32,
+      "cost": 64634.05571528888
+    },
+    {
+      "risk": "none",
+      "method": "hrp",
+      "gross_sharpe": -0.1880692436259649,
+      "net_sharpe": -0.4516296914947171,
+      "annual_turnover": 19.996881369553545,
+      "annual_cost": 0.01944909187930859,
+      "max_drawdown": -0.1476615081778585,
+      "total_return": -0.06653660598891264,
+      "annual_vol": 0.07387447234310648,
+      "rebalances": 25,
+      "cost": 74431.01494650419
+    },
+    {
+      "risk": "vol_target_20",
+      "method": "equal",
+      "gross_sharpe": 0.026065508138646224,
+      "net_sharpe": -0.29768877105718833,
+      "annual_turnover": 77.59294813131234,
+      "annual_cost": 0.08029896282246209,
+      "max_drawdown": -0.3527369027616779,
+      "total_return": -0.1824297539317533,
+      "annual_vol": 0.24803470431480515,
+      "rebalances": 56,
+      "cost": 300631.13558537024,
+      "mean_multiplier": 1.2637598281547588
+    },
+    {
+      "risk": "vol_target_20",
+      "method": "inverse_vol",
+      "gross_sharpe": -0.35234496147328653,
+      "net_sharpe": -0.6164299988378663,
+      "annual_turnover": 37.19561283699106,
+      "annual_cost": 0.03603235733352019,
+      "max_drawdown": -0.2722836568087693,
+      "total_return": -0.16363917623346158,
+      "annual_vol": 0.13665703719132394,
+      "rebalances": 32,
+      "cost": 134937.9085005052,
+      "mean_multiplier": 1.9219104830556208
+    },
+    {
+      "risk": "vol_target_20",
+      "method": "risk_parity",
+      "gross_sharpe": -0.5636322459501906,
+      "net_sharpe": -0.794237371392728,
+      "annual_turnover": 32.35240004264293,
+      "annual_cost": 0.031226940165483608,
+      "max_drawdown": -0.304065482195241,
+      "total_return": -0.20016587280096532,
+      "annual_vol": 0.13570252617720016,
+      "rebalances": 39,
+      "cost": 116135.2175075833,
+      "mean_multiplier": 1.9218900010933473
+    },
+    {
+      "risk": "vol_target_20",
+      "method": "hrp",
+      "gross_sharpe": -0.35234496147328687,
+      "net_sharpe": -0.6164299988378664,
+      "annual_turnover": 37.19561283699106,
+      "annual_cost": 0.03603235733352019,
+      "max_drawdown": -0.2722836568087693,
+      "total_return": -0.16363917623346158,
+      "annual_vol": 0.1366570371913239,
+      "rebalances": 32,
+      "cost": 134937.90850050523,
+      "mean_multiplier": 1.9219104830556208
+    }
+  ]
+}

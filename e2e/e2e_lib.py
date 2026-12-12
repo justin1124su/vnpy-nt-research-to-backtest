@@ -455,8 +455,7 @@ def cta_backtest(d1, start_ts, end_ts, *, hypothesis: Path, data_hash: str | Non
     return {"metrics": perf(daily["net_pnl"]), "n_trades": len(engine.trades)}
 
 
-def portfolio(
-    d1: pd.DataFrame,
+def make_allocator(
     alpha_run: dict,
     signals: pd.DataFrame,
     funding: pd.DataFrame,
@@ -464,9 +463,7 @@ def portfolio(
     end_ts: pd.Timestamp,
     *,
     hypotheses: dict[str, Path],
-    data_hash: str | None,
-    trials_log: Path | None,
-) -> dict:
+) -> PortfolioAllocator:
     bars = alpha_run["bars"]
     symbols = sorted({bar.vt_symbol for bar in bars})
     if f"BTCUSDT{EXCHANGE}" not in symbols:
@@ -505,7 +502,7 @@ def portfolio(
         ),
     ]
     fund_window = funding.loc[(funding["ts"] > start_ts) & (funding["ts"] <= end_ts)]
-    allocator = PortfolioAllocator(
+    return PortfolioAllocator(
         sleeves,
         weight_method="risk_parity",
         schedule="M",
@@ -517,6 +514,22 @@ def portfolio(
         funding=fund_window,
         impact_coef=IMPACT_COEF,
     )
+
+
+def portfolio(
+    d1: pd.DataFrame,
+    alpha_run: dict,
+    signals: pd.DataFrame,
+    funding: pd.DataFrame,
+    start_ts: pd.Timestamp,
+    end_ts: pd.Timestamp,
+    *,
+    hypotheses: dict[str, Path],
+    data_hash: str | None,
+    trials_log: Path | None,
+) -> dict:
+    bars = alpha_run["bars"]
+    allocator = make_allocator(alpha_run, signals, funding, start_ts, end_ts, hypotheses=hypotheses)
     out = allocator.run(bars, data_hash=data_hash, trials_log=trials_log)
     capital = 2 * CAPITAL
     equity = out["equity"]
