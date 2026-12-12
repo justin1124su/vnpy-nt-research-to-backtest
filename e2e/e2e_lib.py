@@ -26,6 +26,7 @@ from vnpy_nt.research import (
     WalkForwardSplitter,
     factor_report,
 )
+from vnpy_nt.snapshot import read_snapshot
 from vnpy_nt.universe import pit_universe
 
 ROOT = Path(__file__).resolve().parent
@@ -83,10 +84,12 @@ _TRUE_LAST_BARS: dict | None = None
 
 
 def true_last_bars() -> dict:
-    """Each symbol's last real 1d bar in the full (unsealed) data, as BarData datetime."""
+    """Each symbol's last real 1d bar in the full (unsealed) 1d snapshot, as BarData datetime."""
     global _TRUE_LAST_BARS
     if _TRUE_LAST_BARS is None:
-        d1 = mark_dead_bars(load_panel(ROOT / "data" / "1d"))
+        d1, _ = read_snapshot(ROOT / "snapshots" / "bars_1d")
+        d1["ts"] = pd.to_datetime(d1["ts"], utc=True).dt.as_unit("ns")
+        d1 = mark_dead_bars(d1)
         last = d1.loc[d1["close"].notna()].groupby("symbol").tail(1)
         _TRUE_LAST_BARS = {bar.vt_symbol: bar.datetime for bar in to_bar_data(last, "1d")}
     return _TRUE_LAST_BARS
