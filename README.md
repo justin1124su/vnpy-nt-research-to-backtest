@@ -2,7 +2,8 @@
 > - 完整流程報告：[REPORT.md](REPORT.md)
 > - e2e 腳本、輸出與 log：[e2e/](e2e/)
 > - 測試：`pytest -q`，Rust 核心在 `crates/`
-> - 程式碼版本：vnpy-nt main @ `d2d737b`（已合併 #10 下市處理、#11 `cost_sensitivity` 計入下市成本）
+> - 程式碼版本：vnpy-nt main @ `233d9b4`（已合併 #10 下市處理、#11 `cost_sensitivity` 計入下市成本、#12 組合風控 `RiskOverlay`、#13 滾動 HRP）
+> - REPORT.md 與 e2e 結果是在 #12、#13 合併前跑的，沒有用到組合風控與 HRP；組合仍是 risk parity、無 vol target。
 
 # vnpy-nt
 
@@ -51,7 +52,19 @@
 - Alpha 只在對應 `(datetime, vt_symbol)` 有真實 bar 時成交，缺 bar 時掛單保留到下一根真實 bar。`delist_penalty` 預設為 `0`；下市時成本為 `|pos| × last_close × size × delist_penalty`，多空相同，`unsealed_last_bars` 以 `vt_symbol` 對應 holdout 封存前的真實最後 bar；課程 S8 使用 `0.1`。
 - Alpha 回測的 `price_limit` 預設為 `None`，不套用 vnpy.alpha 的 A 股 ±10% 漲跌停；設定 `price_limit=0.1` 可明確重現原版限制。
 - `vnpy_nt.research.WalkForwardSplitter` 支援 rolling／expanding 視窗、label purge 與 embargo。`factor_report` 回報每日 IC、RankIC、分層報酬和頂層換手；`LinearAlphaPipeline` 與 `LgbAlphaPipeline` 共用每折資料處理和 feature screen。LGB 的 `valid_len > 0` 會從 fold train 最後切出內部 valid，並在 inner train 與 valid 之間 purge `label_horizon + embargo` 個時間點；valid 只用於 early stopping，不會 refit。
-- `vnpy_nt.portfolio.PortfolioAllocator` 先以 base capital 執行各 sleeve，再用固定、等權、inverse-volatility 或 risk-parity 權重於 Rust 中重播成交；scale 只使用 netting、成本與收盤 MTM 後的同一條 portfolio equity。支援日／週／月排程、drift 再平衡與同時間點成交淨額化。持倉商品缺少日線 open 時，再平衡數量會延至第一個有 open 的日期成交，並以 `deferred_rebalance_qty` 回報每日尚未執行的絕對數量總和；close 缺值沿用前收。
+- `vnpy_nt.portfolio.PortfolioAllocator` 先以 base capital 執行各 sleeve，再用固定、等權、inverse-volatility、risk-parity 或 HRP 權重於 Rust 中重播成交；scale 只使用 netting、成本與收盤 MTM 後的同一條 portfolio equity。支援日／週／月排程、drift 再平衡與同時間點成交淨額化。持倉商品缺少日線 open 時，再平衡數量會延至第一個有 open 的日期成交，並以 `deferred_rebalance_qty` 回報每日尚未執行的絕對數量總和；close 缺值沿用前收。
+
+#### HRP（滾動）
+
+`weight_method="hrp"` 採用 quant-pipeline-lite 同版的 HRP：群內與群間都按 `1/σ` 分配，使用平均連結、相關距離 `sqrt(0.5 × (1−ρ))` 與 `leaves_list` 順序；不採原版 `1/variance`，避免權重過度集中在低波動 sleeve。每次估權重只看 `returns[d-lookback:d]`，不含 d 日資料；權重於 d 日排程再平衡時生效，日／週／月 `schedule` 控制重估實際執行頻率。歷史不足、停用日期會排除；納入的 sleeve 至少需有 `min_periods` 筆有效觀測且在 d−1 日仍 active，其餘權重重新歸一化。日資料可先試 `lookback=180`（課程 S4-06 demo）。
+
+`allocation_report` 記錄每個實際再平衡日的權重、風險貢獻與有效資產數；`cluster_risk_report` 可檢視樹狀群組風險，`compare_weight_methods` 對照毛／淨 Sharpe、年換手、年成本與 MDD，`rolling_sharpe` 檢查滾動表現。HRP 只有 2–3 個 sleeve 時通常接近 inverse-vol（兩個 sleeve 時恰為 `1/σ`），課程建議這類小組合用等權或 risk parity；不做 Sharpe 加權。HRP 仍可能集中，需監控風險貢獻；若相對等權的優勢小於額外換手成本，應採等權。
+
+#### 組合風險控制
+
+`PortfolioAllocator(..., risk=None)` 預設不啟用風險控制，也不新增輸出欄；傳入 `RiskOverlay()` 則啟用預設年化波動目標 0.20、lookback 60 日、min_obs 20、max_leverage 2、annualization 365、var_level 0.95 與 rebalance_band 0.1。`cvar_target`、`var_trigger_scale`、`drawdown_ladder` 與 `daily_loss_halt` 預設關閉。波動與 CVaR 目標使用截至 d−1 的 risk-off 組合報酬估計，於 d 日開盤調整；drawdown ladder、daily-loss halt 與 VaR trigger 則依 risk-on equity 狀態更新。
+
+可選控制包括波動率目標（建議方法）、CVaR 目標、VaR breach 觸發降風險（僅損失日觸發），以及 drawdown ladder／單日損失 halt。`max_leverage` 限制 sleeve 層 exposure multiplier；實際 gross exposure 為該 multiplier 乘上各 sleeve 自身 gross。95% VaR 預期約每 20 日 breach 一次，2A trigger 會提高換手；60 日視窗估算 CVaR 的尾部約只有 3 個觀測，結果可能不穩；課程 S4 不建議將 drawdown de-risk 設為預設。
 
 ### 事後成本疊加
 

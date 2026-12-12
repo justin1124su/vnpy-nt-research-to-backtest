@@ -2,9 +2,11 @@
 
 from __future__ import annotations
 
+import copy
 import hashlib
 import json
-from dataclasses import dataclass, field
+import math
+from dataclasses import asdict, dataclass, field
 from datetime import date
 from pathlib import Path
 from typing import Any, Literal
@@ -16,6 +18,16 @@ from vnpy.trader.constant import Interval
 
 from vnpy_nt import _core
 from vnpy_nt._time import filter_bars_by_time
+from vnpy_nt.allocation import (
+    avg_corr,
+    correlation,
+    eff_dim,
+    eff_n_risk,
+    eff_n_weight,
+    hrp,
+    pairwise_cov,
+    risk_contribution,
+)
 from vnpy_nt.alpha import BacktestingEngine as AlphaBacktestingEngine
 from vnpy_nt.costs import (
     _align_overlay_dates,
@@ -24,6 +36,80 @@ from vnpy_nt.costs import (
 )
 from vnpy_nt.cta import BacktestingEngine as CtaBacktestingEngine
 from vnpy_nt.trials import input_data_hash, log_trial_if_configured
+
+
+@dataclass(frozen=True)
+class RiskOverlay:
+    vol_target: float | None = 0.20
+    cvar_target: float | None = None
+    lookback: int = 60
+    min_obs: int = 20
+    max_leverage: float = 2.0
+    annualization: float = 365.0
+    var_level: float = 0.95
+    var_trigger_scale: float | None = None
+    drawdown_ladder: tuple[tuple[float, float], ...] = ()
+    daily_loss_halt: float | None = None
+    rebalance_band: float = 0.1
+
+    def __post_init__(self) -> None:
+        for name in (
+            "vol_target",
+            "cvar_target",
+            "max_leverage",
+            "annualization",
+            "var_level",
+            "var_trigger_scale",
+            "daily_loss_halt",
+            "rebalance_band",
+        ):
+            value = getattr(self, name)
+            if value is not None and not math.isfinite(value):
+                raise ValueError(f"{name} must be finite")
+        if self.vol_target is not None and self.vol_target <= 0:
+            raise ValueError("vol_target must be > 0")
+        if self.cvar_target is not None and self.cvar_target <= 0:
+            raise ValueError("cvar_target must be > 0")
+        if (
+            not isinstance(self.lookback, int)
+            or isinstance(self.lookback, bool)
+            or self.lookback < 2
+        ):
+            raise ValueError("lookback must be an integer >= 2")
+        if (
+            not isinstance(self.min_obs, int)
+            or isinstance(self.min_obs, bool)
+            or not 2 <= self.min_obs <= self.lookback
+        ):
+            raise ValueError("min_obs must be an integer between 2 and lookback")
+        if self.max_leverage <= 0:
+            raise ValueError("max_leverage must be > 0")
+        if self.annualization <= 0:
+            raise ValueError("annualization must be > 0")
+        if not 0.5 < self.var_level < 1:
+            raise ValueError("var_level must be in (0.5, 1)")
+        if self.var_trigger_scale is not None and not 0 < self.var_trigger_scale <= 1:
+            raise ValueError("var_trigger_scale must be in (0, 1]")
+        if self.daily_loss_halt is not None and not 0 < self.daily_loss_halt < 1:
+            raise ValueError("daily_loss_halt must be in (0, 1)")
+        if self.rebalance_band < 0:
+            raise ValueError("rebalance_band must be >= 0")
+        previous_threshold = 0.0
+        previous_multiplier = 1.0
+        for entry in self.drawdown_ladder:
+            if len(entry) != 2:
+                raise ValueError("drawdown_ladder entries must be (threshold, multiplier)")
+            threshold, multiplier = entry
+            if not math.isfinite(threshold) or not math.isfinite(multiplier):
+                raise ValueError("drawdown_ladder values must be finite")
+            if not previous_threshold < threshold < 1:
+                raise ValueError("drawdown_ladder thresholds must increase in (0, 1)")
+            if not 0 <= multiplier <= previous_multiplier:
+                raise ValueError(
+                    "drawdown_ladder multipliers must be non-increasing in [0, 1]"
+                )
+            previous_threshold = threshold
+            previous_multiplier = multiplier
 
 
 @dataclass
@@ -85,6 +171,8 @@ class PortfolioAllocator:
         funding: pd.DataFrame | None = None,
         impact_coef: float | None = None,
         impact_exponent: float = 0.5,
+        risk: RiskOverlay | None = None,
+        min_periods: int | None = None,
     ) -> None:
         if not sleeves or any(sleeve.base_capital <= 0 for sleeve in sleeves):
             raise ValueError("至少需要一個 base_capital 為正的 sleeve")
@@ -92,6 +180,13 @@ class PortfolioAllocator:
             raise ValueError("schedule 必須是 D、W、M 或 None")
         if lookback <= 1 or (drift_threshold is not None and drift_threshold < 0):
             raise ValueError("lookback 必須大於 1，drift_threshold 不可為負數")
+        resolved_min_periods = lookback if min_periods is None else min_periods
+        if (
+            not isinstance(resolved_min_periods, int)
+            or isinstance(resolved_min_periods, bool)
+            or not 2 <= resolved_min_periods <= lookback
+        ):
+            raise ValueError("min_periods 必須介於 2 與 lookback 之間")
         self.sleeves = sleeves
         self.weight_method = weight_method
         self.schedule = schedule
@@ -103,7 +198,10 @@ class PortfolioAllocator:
         self.funding = funding
         self.impact_coef = impact_coef
         self.impact_exponent = impact_exponent
+        self.risk = risk
+        self.min_periods = resolved_min_periods
         self.sleeve_results: dict[str, SleeveResult] = {}
+        self.allocation_report = pd.DataFrame()
         self._sleeve_hypotheses: dict[str, str] = {}
 
     def run(
@@ -147,6 +245,7 @@ class PortfolioAllocator:
                 "weight_method": self.weight_method,
                 "schedule": self.schedule,
                 "lookback": self.lookback,
+                "min_periods": self.min_periods,
                 "drift_threshold": self.drift_threshold,
                 "rate": self.rate,
                 "slippage": self.slippage,
@@ -158,6 +257,7 @@ class PortfolioAllocator:
                     if getattr(self, "funding", None) is not None
                     else 0
                 ),
+                "risk": asdict(self.risk) if self.risk is not None else None,
                 "sleeve_hypotheses": sleeve_hypotheses,
                 "sleeves": [
                     {
@@ -201,8 +301,10 @@ class PortfolioAllocator:
             }
         )
         if not daily_dates:
+            self.allocation_report = self._empty_allocation_report()
             return pd.DataFrame()
         daily_pnl = np.zeros((len(daily_dates), len(self.sleeves)), dtype=float)
+        active = np.zeros_like(daily_pnl, dtype=bool)
         base_capitals = np.asarray([sleeve.base_capital for sleeve in self.sleeves])
         for sleeve_index, sleeve in enumerate(self.sleeves):
             values = sleeve_results[sleeve.name].daily_pnl
@@ -211,6 +313,7 @@ class PortfolioAllocator:
                 for day, value in values.items()
             }
             daily_pnl[:, sleeve_index] = [by_day.get(day, 0.0) for day in daily_dates]
+            active[:, sleeve_index] = [day in by_day for day in daily_dates]
         daily_funding = np.zeros_like(daily_pnl)
         daily_impact = np.zeros_like(daily_pnl)
         daily_delist = np.zeros_like(daily_pnl)
@@ -235,7 +338,8 @@ class PortfolioAllocator:
                 ]
         daily_overlay = (daily_funding - daily_impact - daily_delist).reshape(-1).tolist()
         returns = (daily_pnl + daily_funding - daily_impact - daily_delist) / base_capitals
-        target_weights = self._target_weights(returns)
+        target_weights = self._target_weights(returns, active)
+        risk_base = self._risk_base(returns, target_weights)
         schedule_flags = self._schedule_flags(daily_dates)
         day_indexes = {day: index for index, day in enumerate(daily_dates)}
         trade_frames = []
@@ -286,6 +390,14 @@ class PortfolioAllocator:
             trade_sleeves = []
             trade_quantities = []
             trade_prices = []
+        risk = self.risk
+        risk_enabled = risk is not None
+        ladder_thresholds = (
+            [threshold for threshold, _ in risk.drawdown_ladder] if risk else []
+        )
+        ladder_multipliers = (
+            [multiplier for _, multiplier in risk.drawdown_ladder] if risk else []
+        )
 
         daily_opens = np.full(
             (len(daily_dates), len(ordered_symbols)), np.nan, dtype=float
@@ -336,6 +448,17 @@ class PortfolioAllocator:
             self.slippage,
             self.size,
             daily_overlay,
+            risk_enabled,
+            risk_base.tolist(),
+            risk.max_leverage if risk else 1.0,
+            ladder_thresholds,
+            ladder_multipliers,
+            risk.daily_loss_halt if risk else None,
+            risk.var_trigger_scale if risk else None,
+            risk.var_level if risk else 0.95,
+            risk.lookback if risk else 60,
+            risk.min_obs if risk else 20,
+            risk.rebalance_band if risk else 0.1,
         )
         (
             net_pnl,
@@ -347,7 +470,16 @@ class PortfolioAllocator:
             scales,
             actual_weights,
             contributions,
+            risk_output,
         ) = replayed
+        (
+            risk_multiplier,
+            risk_base_output,
+            ladder_multiplier,
+            risk_halted,
+            var_breach,
+            drawdown,
+        ) = risk_output
         scales = np.asarray(scales).reshape((len(daily_dates), len(self.sleeves)))
         actual_weights = np.asarray(actual_weights).reshape(
             (len(daily_dates), len(self.sleeves))
@@ -375,14 +507,32 @@ class PortfolioAllocator:
             output["funding"] = overlay_funding
             output["impact"] = overlay_impact
             output["delist"] = overlay_delist
+        if risk_enabled:
+            output["risk_multiplier"] = risk_multiplier
+            output["risk_base"] = risk_base_output
+            output["ladder_multiplier"] = ladder_multiplier
+            output["risk_halted"] = risk_halted
+            output["var_breach"] = var_breach
+            output["drawdown"] = drawdown
         for sleeve_index, sleeve in enumerate(self.sleeves):
             output[f"{sleeve.name}_target_weight"] = target_weights[:, sleeve_index]
             output[f"{sleeve.name}_actual_weight"] = actual_weights[:, sleeve_index]
             output[f"{sleeve.name}_scale"] = scales[:, sleeve_index]
             output[f"{sleeve.name}_contribution"] = contributions[:, sleeve_index]
+        self.allocation_report = self._build_allocation_report(
+            daily_dates,
+            returns,
+            active,
+            target_weights,
+            np.asarray(rebalanced, dtype=bool),
+        )
         return output
 
-    def _target_weights(self, returns: np.ndarray) -> np.ndarray:
+    def _target_weights(
+        self,
+        returns: np.ndarray,
+        active: np.ndarray | None = None,
+    ) -> np.ndarray:
         n_days, n_sleeves = returns.shape
         weights = np.zeros((n_days, n_sleeves), dtype=float)
         equal = np.full(n_sleeves, 1.0 / n_sleeves)
@@ -398,8 +548,19 @@ class PortfolioAllocator:
         if self.weight_method == "equal":
             weights[:] = equal
             return weights
+        if self.weight_method == "hrp":
+            active_matrix = (
+                np.ones((n_days, n_sleeves), dtype=bool)
+                if active is None
+                else np.asarray(active, dtype=bool)
+            )
+            if active_matrix.shape != returns.shape:
+                raise ValueError("active 必須與 returns 形狀相同")
+            return self._hrp_target_weights(returns, active_matrix, equal)
         if self.weight_method not in {"inverse_vol", "risk_parity"}:
-            raise ValueError("weight_method 必須是 fixed dict、equal、inverse_vol 或 risk_parity")
+            raise ValueError(
+                "weight_method 必須是 fixed dict、equal、inverse_vol、risk_parity 或 hrp"
+            )
         for day in range(n_days):
             if day < self.lookback:
                 weights[day] = equal
@@ -422,6 +583,143 @@ class PortfolioAllocator:
             else:
                 weights[day] = self._risk_parity(covariance, equal)
         return weights
+
+    def _hrp_target_weights(
+        self,
+        returns: np.ndarray,
+        active: np.ndarray,
+        equal: np.ndarray,
+    ) -> np.ndarray:
+        n_days, n_sleeves = returns.shape
+        weights = np.zeros((n_days, n_sleeves), dtype=float)
+        for day in range(n_days):
+            if day < self.lookback:
+                weights[day] = equal
+                continue
+            window = returns[day - self.lookback : day].copy()
+            window[~active[day - self.lookback : day]] = np.nan
+            eligible = []
+            for sleeve_index in range(n_sleeves):
+                history = window[:, sleeve_index]
+                finite = history[np.isfinite(history)]
+                if (
+                    len(finite) >= self.min_periods
+                    and active[day - 1, sleeve_index]
+                    and float(np.var(finite, ddof=1)) > 0
+                ):
+                    eligible.append(sleeve_index)
+            if not eligible:
+                weights[day] = equal
+            elif len(eligible) == 1:
+                weights[day, eligible[0]] = 1.0
+            else:
+                covariance = pairwise_cov(window[:, eligible])
+                weights[day, eligible] = hrp(covariance)
+        return weights
+
+    def _empty_allocation_report(self) -> pd.DataFrame:
+        columns = [
+            *(f"{sleeve.name}_weight" for sleeve in self.sleeves),
+            *(f"{sleeve.name}_risk_share" for sleeve in self.sleeves),
+            "max_risk_share",
+            "eff_n_weight",
+            "eff_n_risk",
+            "avg_corr",
+            "eff_dim",
+        ]
+        return pd.DataFrame(columns=columns, index=pd.Index([], name="date"))
+
+    def _build_allocation_report(
+        self,
+        daily_dates: list[date],
+        returns: np.ndarray,
+        active: np.ndarray,
+        target_weights: np.ndarray,
+        rebalanced: np.ndarray,
+    ) -> pd.DataFrame:
+        rows = []
+        report_dates = []
+        for day in np.flatnonzero(rebalanced):
+            weights = target_weights[day]
+            row = {
+                f"{sleeve.name}_weight": float(weights[index])
+                for index, sleeve in enumerate(self.sleeves)
+            }
+            row.update(
+                {f"{sleeve.name}_risk_share": float("nan") for sleeve in self.sleeves}
+            )
+            row.update(
+                {
+                    "max_risk_share": float("nan"),
+                    "eff_n_weight": eff_n_weight(weights),
+                    "eff_n_risk": float("nan"),
+                    "avg_corr": float("nan"),
+                    "eff_dim": float("nan"),
+                }
+            )
+            if day >= 1:
+                start = max(0, day - self.lookback)
+                window = returns[start:day].copy()
+                window[~active[start:day]] = np.nan
+                estimable = np.flatnonzero(np.isfinite(window).sum(axis=0) >= 2)
+                if len(estimable) >= 1:
+                    covariance = pairwise_cov(window[:, estimable])
+                    if np.any(covariance != 0):
+                        subset_weights = weights[estimable]
+                        shares = risk_contribution(subset_weights, covariance)
+                        if float(subset_weights @ covariance @ subset_weights) > 0:
+                            for index, share in zip(estimable, shares, strict=True):
+                                row[f"{self.sleeves[index].name}_risk_share"] = float(share)
+                            row["max_risk_share"] = float(np.max(shares))
+                            row["eff_n_risk"] = eff_n_risk(shares)
+                        corr = correlation(covariance)
+                        row["avg_corr"] = avg_corr(corr)
+                        row["eff_dim"] = eff_dim(corr)
+            rows.append(row)
+            report_dates.append(daily_dates[day])
+        columns = self._empty_allocation_report().columns
+        return pd.DataFrame(
+            rows,
+            columns=columns,
+            index=pd.Index(report_dates, name="date"),
+        )
+
+    def _risk_base(
+        self,
+        returns: np.ndarray,
+        target_weights: np.ndarray,
+    ) -> np.ndarray:
+        if self.risk is None:
+            return np.ones(returns.shape[0], dtype=float)
+
+        risk = self.risk
+        risk_off_returns = np.sum(target_weights * returns, axis=1)
+        risk_base = np.ones(len(risk_off_returns), dtype=float)
+        for day in range(len(risk_off_returns)):
+            window = risk_off_returns[max(0, day - risk.lookback) : day]
+            window = window[np.isfinite(window)]
+            components = []
+            if risk.vol_target is not None:
+                if len(window) < risk.min_obs:
+                    components.append(1.0)
+                else:
+                    sigma = float(
+                        np.std(window, ddof=1) * math.sqrt(risk.annualization)
+                    )
+                    components.append(
+                        risk.vol_target / sigma if sigma > 0 else 1.0
+                    )
+            if risk.cvar_target is not None:
+                if len(window) < risk.min_obs:
+                    components.append(1.0)
+                else:
+                    var = np.quantile(window, 1 - risk.var_level, method="lower")
+                    cvar = -float(np.mean(window[window <= var]))
+                    components.append(
+                        risk.cvar_target / cvar if cvar > 0 else 1.0
+                    )
+            risk_base[day] = min(min(components, default=1.0), risk.max_leverage)
+        return risk_base
 
     @staticmethod
     def _risk_parity(covariance: np.ndarray, equal: np.ndarray) -> np.ndarray:
@@ -731,3 +1029,93 @@ class PortfolioAllocator:
         return pd.DataFrame(
             rows, columns=["datetime", "vt_symbol", "signed_qty", "price"]
         )
+
+
+def _sharpe(returns: pd.Series, annualization: float) -> float:
+    standard_deviation = float(returns.std(ddof=1))
+    if not np.isfinite(standard_deviation) or standard_deviation == 0:
+        return float("nan")
+    return float(returns.mean() / standard_deviation * math.sqrt(annualization))
+
+
+def compare_weight_methods(
+    allocator: PortfolioAllocator,
+    sleeve_results: dict[str, SleeveResult],
+    bars: list[Any],
+    methods: tuple[str | dict[str, float], ...] = (
+        "equal",
+        "inverse_vol",
+        "risk_parity",
+        "hrp",
+    ),
+    annualization: float = 365.0,
+) -> pd.DataFrame:
+    rows = []
+    method_names = []
+    initial_equity = float(sum(sleeve.base_capital for sleeve in allocator.sleeves))
+    for method in methods:
+        replay_allocator = copy.copy(allocator)
+        replay_allocator.weight_method = method
+        output = replay_allocator.replay(sleeve_results, bars)
+        method_names.append("fixed" if isinstance(method, dict) else method)
+        if output.empty:
+            rows.append(
+                {
+                    "gross_sharpe": float("nan"),
+                    "net_sharpe": float("nan"),
+                    "annual_turnover": float("nan"),
+                    "annual_cost": float("nan"),
+                    "max_drawdown": float("nan"),
+                    "total_return": float("nan"),
+                }
+            )
+            continue
+        previous_equity = output["equity"].shift(1)
+        previous_equity.iloc[0] = initial_equity
+        net_returns = output["net_pnl"] / previous_equity
+        gross_returns = (output["net_pnl"] + output["cost"]) / previous_equity
+        peak = output["equity"].cummax().clip(lower=initial_equity)
+        rows.append(
+            {
+                "gross_sharpe": _sharpe(gross_returns, annualization),
+                "net_sharpe": _sharpe(net_returns, annualization),
+                "annual_turnover": float(
+                    (output["turnover"] / previous_equity).mean() * annualization
+                ),
+                "annual_cost": float(
+                    (output["cost"] / previous_equity).mean() * annualization
+                ),
+                "max_drawdown": float((output["equity"] / peak - 1.0).min()),
+                "total_return": float(output["equity"].iloc[-1] / initial_equity - 1.0),
+            }
+        )
+    return pd.DataFrame(
+        rows,
+        index=pd.Index(method_names, name="method"),
+        columns=[
+            "gross_sharpe",
+            "net_sharpe",
+            "annual_turnover",
+            "annual_cost",
+            "max_drawdown",
+            "total_return",
+        ],
+    )
+
+
+def rolling_sharpe(
+    output: pd.DataFrame,
+    window: int = 730,
+    annualization: float = 365.0,
+) -> pd.Series:
+    if output.empty:
+        return pd.Series(index=output.index, dtype=float, name="rolling_sharpe")
+    previous_equity = output["equity"].shift(1)
+    previous_equity.iloc[0] = output["equity"].iloc[0] - output["net_pnl"].iloc[0]
+    net_returns = output["net_pnl"] / previous_equity
+    rolling_mean = net_returns.rolling(window=window, min_periods=window).mean()
+    rolling_std = net_returns.rolling(window=window, min_periods=window).std(ddof=1)
+    result = (rolling_mean / rolling_std * math.sqrt(annualization)).mask(
+        rolling_std == 0
+    )
+    return result.rename("rolling_sharpe")

@@ -13,10 +13,18 @@ from vnpy.alpha.strategy.template import AlphaStrategy
 from vnpy.trader.constant import Exchange, Interval
 from vnpy.trader.object import BarData, TradeData
 from vnpy_ctastrategy.strategies.double_ma_strategy import DoubleMaStrategy
+from vnpy_nt import RiskOverlay as PublicRiskOverlay
 from vnpy_nt.alpha import BacktestingEngine as AlphaBacktestingEngine
 from vnpy_nt.cta import BacktestingEngine as CtaBacktestingEngine
 from vnpy_nt.hypothesis import prepare_engine_hypothesis
-from vnpy_nt.portfolio import PortfolioAllocator, Sleeve, SleeveResult
+from vnpy_nt.portfolio import (
+    PortfolioAllocator,
+    RiskOverlay,
+    Sleeve,
+    SleeveResult,
+    compare_weight_methods,
+    rolling_sharpe,
+)
 
 
 class DummyStrategy:
@@ -136,6 +144,123 @@ def _result(name: str, side: float = 1.0) -> SleeveResult:
     )
 
 
+def _risk_replay(
+    daily_pnl: list[float],
+    risk: RiskOverlay,
+    *,
+    capital: float = 100.0,
+) -> pd.DataFrame:
+    start = datetime(2024, 1, 1)
+    bars = []
+    price = 100.0
+    for index, pnl in enumerate(daily_pnl):
+        open_price = price
+        close_price = open_price + pnl
+        bars.append(
+            BarData(
+                symbol="BTCUSDT",
+                exchange=Exchange.GLOBAL,
+                datetime=start + timedelta(days=index),
+                interval=Interval.DAILY,
+                open_price=open_price,
+                high_price=max(open_price, close_price),
+                low_price=min(open_price, close_price),
+                close_price=close_price,
+                volume=100,
+                turnover=10_000,
+                open_interest=0,
+                gateway_name="TEST",
+            )
+        )
+        price = close_price
+    dates = [bar.datetime.date() for bar in bars]
+    result = SleeveResult(
+        trades=pd.DataFrame(
+            [
+                {
+                    "datetime": bars[0].datetime,
+                    "vt_symbol": bars[0].vt_symbol,
+                    "signed_qty": 1.0,
+                    "price": bars[0].open_price,
+                }
+            ]
+        ),
+        daily_pnl=pd.Series(daily_pnl, index=dates, dtype=float),
+        daily_positions=pd.DataFrame(),
+    )
+    allocator = PortfolioAllocator(
+        [_sleeve("only", capital)],
+        weight_method={"only": 1.0},
+        schedule=None,
+        rate=0,
+        slippage=0,
+        risk=risk,
+    )
+    return allocator.replay({"only": result}, bars)
+
+
+def _hrp_replay_fixture(
+    daily_pnl: np.ndarray,
+    *,
+    starts: list[int] | None = None,
+    stops: list[int] | None = None,
+    lookback: int = 5,
+    min_periods: int | None = None,
+    schedule: str | None = "D",
+) -> tuple[PortfolioAllocator, dict[str, SleeveResult], list[BarData]]:
+    values = np.asarray(daily_pnl, dtype=float)
+    n_days, n_sleeves = values.shape
+    starts = starts or [0] * n_sleeves
+    stops = stops or [n_days] * n_sleeves
+    start = datetime(2024, 1, 1)
+    bars = [
+        BarData(
+            symbol="BTCUSDT",
+            exchange=Exchange.GLOBAL,
+            datetime=start + timedelta(days=index),
+            interval=Interval.DAILY,
+            open_price=100 + index,
+            high_price=102 + index,
+            low_price=99 + index,
+            close_price=101 + index,
+            volume=100,
+            turnover=10_000,
+            open_interest=0,
+            gateway_name="TEST",
+        )
+        for index in range(n_days)
+    ]
+    dates = [bar.datetime.date() for bar in bars]
+    sleeves = [_sleeve(f"sleeve_{index}") for index in range(n_sleeves)]
+    empty_trades = pd.DataFrame(columns=["datetime", "vt_symbol", "signed_qty", "price"])
+    results = {
+        sleeve.name: SleeveResult(
+            trades=empty_trades.copy(),
+            daily_pnl=pd.Series(
+                values[starts[index] : stops[index], index],
+                index=dates[starts[index] : stops[index]],
+                dtype=float,
+            ),
+            daily_positions=pd.DataFrame(),
+        )
+        for index, sleeve in enumerate(sleeves)
+    }
+    allocator = PortfolioAllocator(
+        sleeves,
+        weight_method="hrp",
+        schedule=schedule,
+        lookback=lookback,
+        min_periods=min_periods,
+        rate=0,
+        slippage=0,
+    )
+    return allocator, results, bars
+
+
+def test_risk_overlay_is_exported_from_package() -> None:
+    assert PublicRiskOverlay is RiskOverlay
+
+
 def test_one_sleeve_no_rebalance_matches_base_pnl() -> None:
     bars = _bars()
     allocator = PortfolioAllocator(
@@ -150,6 +275,18 @@ def test_one_sleeve_no_rebalance_matches_base_pnl() -> None:
     np.testing.assert_allclose(result["net_pnl"], [1, 1, 1], atol=1e-12)
     np.testing.assert_allclose(result["only_contribution"], [1, 1, 1], atol=1e-12)
     assert result["equity"].iloc[-1] == 103
+    assert list(result.columns) == [
+        "net_pnl",
+        "cost",
+        "turnover",
+        "rebalanced",
+        "equity",
+        "deferred_rebalance_qty",
+        "only_target_weight",
+        "only_actual_weight",
+        "only_scale",
+        "only_contribution",
+    ]
 
 
 def test_overlay_pnl_updates_equity_before_next_sleeve_rebalance() -> None:
@@ -218,6 +355,17 @@ def test_core_replay_validates_daily_overlay(
             0.0,
             1.0,
             daily_overlay,
+            False,
+            [1.0],
+            1.0,
+            [],
+            [],
+            None,
+            None,
+            0.95,
+            60,
+            20,
+            0.1,
         )
 
 
@@ -545,6 +693,429 @@ def test_target_weights_use_only_prior_returns() -> None:
         allocator._target_weights(returns)[:6],
         allocator._target_weights(changed)[:6],
     )
+
+
+def test_hrp_target_weights_are_causal_after_perturbations() -> None:
+    rng = np.random.default_rng(334)
+    original_values = rng.normal(size=(24, 3))
+    changed_values = original_values.copy()
+    changed_values[12:] = rng.normal(size=changed_values[12:].shape)
+    allocator, original_results, bars = _hrp_replay_fixture(
+        original_values,
+        lookback=5,
+        min_periods=5,
+    )
+    changed_allocator, changed_results, _ = _hrp_replay_fixture(
+        changed_values,
+        lookback=5,
+        min_periods=5,
+    )
+
+    original = allocator.replay(original_results, bars)
+    changed = changed_allocator.replay(changed_results, bars)
+    columns = [f"sleeve_{index}_target_weight" for index in range(3)]
+
+    np.testing.assert_array_equal(original[columns].iloc[:13], changed[columns].iloc[:13])
+
+
+def test_hrp_excludes_ended_history_and_keeps_replay_complete() -> None:
+    values = np.random.default_rng(712).normal(size=(18, 3))
+    allocator, results, bars = _hrp_replay_fixture(
+        values,
+        stops=[10, 18, 18],
+        lookback=5,
+        min_periods=5,
+    )
+
+    output = allocator.replay(results, bars)
+
+    assert len(output) == len(bars)
+    assert np.isfinite(output["equity"]).all()
+    assert output["sleeve_0_target_weight"].iloc[11:].eq(0.0).all()
+    np.testing.assert_allclose(
+        output["sleeve_1_target_weight"].iloc[11:]
+        + output["sleeve_2_target_weight"].iloc[11:],
+        1.0,
+    )
+
+
+def test_hrp_new_sleeve_waits_for_min_periods_active_observations() -> None:
+    values = np.random.default_rng(121).normal(size=(16, 3))
+    allocator, results, bars = _hrp_replay_fixture(
+        values,
+        starts=[0, 0, 3],
+        lookback=5,
+        min_periods=3,
+    )
+
+    output = allocator.replay(results, bars)
+
+    assert output["sleeve_2_target_weight"].iloc[5] == 0.0
+    assert output["sleeve_2_target_weight"].iloc[6] > 0.0
+
+
+def test_existing_weight_methods_ignore_active_history_plumbing() -> None:
+    returns = np.random.default_rng(55).normal(size=(12, 3))
+    active = np.random.default_rng(56).random(size=returns.shape) > 0.5
+    sleeves = [_sleeve(f"sleeve_{index}") for index in range(3)]
+    equal = np.full(3, 1 / 3)
+
+    for method in ("equal", "inverse_vol", "risk_parity"):
+        allocator = PortfolioAllocator(sleeves, weight_method=method, lookback=4)
+        without_active = allocator._target_weights(returns)
+        with_active = allocator._target_weights(returns, active)
+        np.testing.assert_array_equal(with_active, without_active)
+        if method == "equal":
+            np.testing.assert_array_equal(with_active, np.tile(equal, (len(returns), 1)))
+        elif method == "inverse_vol":
+            for day in range(4, len(returns)):
+                covariance = np.cov(returns[day - 4 : day], rowvar=False, ddof=1)
+                inverse = 1 / np.sqrt(np.maximum(np.diag(covariance), 0.0))
+                np.testing.assert_allclose(with_active[day], inverse / inverse.sum())
+        else:
+            for day in range(4, len(returns)):
+                covariance = np.cov(returns[day - 4 : day], rowvar=False, ddof=1)
+                np.testing.assert_array_equal(
+                    with_active[day],
+                    allocator._risk_parity(covariance, equal),
+                )
+
+
+def test_allocation_report_matches_rebalances_and_reports_risk_metrics() -> None:
+    values = np.random.default_rng(810).normal(size=(14, 3))
+    allocator, results, bars = _hrp_replay_fixture(
+        values,
+        lookback=5,
+        min_periods=5,
+    )
+
+    output = allocator.replay(results, bars)
+    report = allocator.allocation_report
+
+    assert report.index.tolist() == output.index[output["rebalanced"]].tolist()
+    assert len(report) == int(output["rebalanced"].sum())
+    assert "max_risk_share" not in output.columns
+    for _, row in report.iterrows():
+        weights = row[[f"sleeve_{index}_weight" for index in range(3)]].to_numpy(float)
+        assert row["eff_n_weight"] == pytest.approx(1 / np.sum(weights**2))
+        shares = row[
+            [f"sleeve_{index}_risk_share" for index in range(3)]
+        ].dropna()
+        if len(shares):
+            assert shares.sum() == pytest.approx(1.0)
+
+
+def test_allocation_report_reports_single_sleeve_risk_metrics() -> None:
+    values = np.array([[0.0], [1.0], [-1.0], [2.0]])
+    allocator, results, bars = _hrp_replay_fixture(
+        values,
+        lookback=2,
+        min_periods=2,
+    )
+
+    allocator.replay(results, bars)
+    report = allocator.allocation_report
+    estimable = report.loc[report["sleeve_0_risk_share"].notna()]
+
+    assert not estimable.empty
+    assert estimable["sleeve_0_risk_share"].eq(1.0).all()
+    assert estimable["max_risk_share"].eq(1.0).all()
+    assert estimable["eff_n_risk"].eq(1.0).all()
+    assert estimable["eff_dim"].eq(1.0).all()
+    assert estimable["avg_corr"].isna().all()
+
+
+@pytest.mark.parametrize("min_periods", [0, 1, 21, -1, 2.5, True])
+def test_allocator_rejects_invalid_min_periods(min_periods: int) -> None:
+    with pytest.raises(ValueError, match="min_periods"):
+        PortfolioAllocator([_sleeve("only")], lookback=20, min_periods=min_periods)
+
+
+def test_min_periods_defaults_to_lookback() -> None:
+    allocator = PortfolioAllocator([_sleeve("only")], lookback=7)
+
+    assert allocator.min_periods == 7
+
+
+def test_compare_weight_methods_and_rolling_sharpe() -> None:
+    values = np.random.default_rng(527).normal(0.0, 0.8, size=(32, 3))
+    allocator, results, bars = _hrp_replay_fixture(
+        values,
+        lookback=5,
+        min_periods=5,
+    )
+    allocator.weight_method = "risk_parity"
+    for result in results.values():
+        result.trades = pd.DataFrame(
+            [
+                {
+                    "datetime": bars[0].datetime,
+                    "vt_symbol": bars[0].vt_symbol,
+                    "signed_qty": 1.0,
+                    "price": bars[0].open_price,
+                }
+            ]
+        )
+
+    comparison = compare_weight_methods(allocator, results, bars)
+
+    assert comparison.index.tolist() == ["equal", "inverse_vol", "risk_parity", "hrp"]
+    assert comparison.columns.tolist() == [
+        "gross_sharpe",
+        "net_sharpe",
+        "annual_turnover",
+        "annual_cost",
+        "max_drawdown",
+        "total_return",
+    ]
+    assert allocator.weight_method == "risk_parity"
+    equal_allocator = PortfolioAllocator(
+        allocator.sleeves,
+        weight_method="equal",
+        schedule=allocator.schedule,
+        lookback=allocator.lookback,
+        min_periods=allocator.min_periods,
+        rate=allocator.rate,
+        slippage=allocator.slippage,
+    )
+    equal_output = equal_allocator.replay(results, bars)
+    previous_equity = equal_output["equity"].shift(1)
+    previous_equity.iloc[0] = sum(sleeve.base_capital for sleeve in allocator.sleeves)
+    returns = equal_output["net_pnl"] / previous_equity
+    expected_sharpe = returns.mean() / returns.std(ddof=1) * np.sqrt(365.0)
+    assert comparison.loc["equal", "net_sharpe"] == pytest.approx(expected_sharpe)
+
+    rolling = rolling_sharpe(equal_output, window=5)
+    assert rolling.iloc[:4].isna().all()
+    assert rolling.iloc[4] == pytest.approx(
+        returns.iloc[:5].mean() / returns.iloc[:5].std(ddof=1) * np.sqrt(365.0)
+    )
+
+
+def test_compare_weight_methods_drawdown_includes_initial_equity() -> None:
+    class FixedOutputAllocator:
+        def __init__(self) -> None:
+            self.sleeves = [_sleeve("only", 100.0)]
+            self.weight_method = "equal"
+
+        def replay(self, sleeve_results, bars) -> pd.DataFrame:
+            return pd.DataFrame(
+                {
+                    "net_pnl": [-10.0, 20.0, 0.0],
+                    "cost": [0.0, 0.0, 0.0],
+                    "turnover": [0.0, 0.0, 0.0],
+                    "equity": [90.0, 110.0, 110.0],
+                },
+                index=[0, 1, 2],
+            )
+
+    comparison = compare_weight_methods(
+        FixedOutputAllocator(),
+        {},
+        [],
+        methods=("equal",),
+    )
+
+    assert comparison.loc["equal", "max_drawdown"] == pytest.approx(-0.10)
+
+
+def test_risk_estimates_are_causal() -> None:
+    daily_pnl = np.random.default_rng(19).normal(0, 1, size=80).tolist()
+    cutoff = 45
+    changed = daily_pnl.copy()
+    changed[cutoff:] = [value * 10 for value in changed[cutoff:]]
+    risk = RiskOverlay(lookback=20, min_obs=20)
+
+    original = _risk_replay(daily_pnl, risk)
+    perturbed = _risk_replay(changed, risk)
+
+    np.testing.assert_array_equal(
+        original["risk_base"].iloc[: cutoff + 1],
+        perturbed["risk_base"].iloc[: cutoff + 1],
+    )
+    np.testing.assert_array_equal(
+        original["risk_multiplier"].iloc[: cutoff + 1],
+        perturbed["risk_multiplier"].iloc[: cutoff + 1],
+    )
+
+
+def test_risk_base_matches_prior_window_volatility() -> None:
+    daily_pnl = [10.0, -5.0, 3.0, -2.0, 0.0]
+    risk = RiskOverlay(lookback=4, min_obs=4)
+
+    result = _risk_replay(daily_pnl, risk, capital=1000)
+
+    preceding_returns = np.asarray(daily_pnl[:4]) / 1000
+    sigma = np.std(preceding_returns, ddof=1) * np.sqrt(365)
+    assert result["risk_base"].iloc[4] == pytest.approx(0.20 / sigma)
+
+
+def test_risk_base_caps_leverage_and_rebalances_scale() -> None:
+    risk = RiskOverlay(lookback=2, min_obs=2, max_leverage=2)
+
+    result = _risk_replay([0.001, -0.001, 0.0], risk)
+
+    assert result["risk_base"].iloc[2] == pytest.approx(2)
+    assert result["only_scale"].iloc[2] == pytest.approx(2)
+
+
+def test_drawdown_ladder_de_risks_and_recovers_one_level() -> None:
+    risk = RiskOverlay(
+        vol_target=None,
+        max_leverage=1,
+        drawdown_ladder=((0.10, 0.5),),
+    )
+
+    result = _risk_replay([-11.0, 20.0, 0.0], risk)
+
+    assert result["ladder_multiplier"].iloc[1] == pytest.approx(0.5)
+    assert result["ladder_multiplier"].iloc[2] == pytest.approx(1.0)
+
+
+def test_drawdown_ladder_treats_exact_threshold_as_breached_and_stays() -> None:
+    risk = RiskOverlay(
+        vol_target=None,
+        max_leverage=1,
+        drawdown_ladder=((0.10, 0.5),),
+    )
+
+    result = _risk_replay([0.0, -10.0, 0.0, 0.0], risk)
+
+    assert result["equity"].iloc[1] == pytest.approx(90.0)
+    assert result["drawdown"].iloc[1] == pytest.approx(-0.10)
+    assert result["ladder_multiplier"].iloc[2] == pytest.approx(0.5)
+    assert result["ladder_multiplier"].iloc[3] == pytest.approx(0.5)
+
+
+def test_daily_loss_halt_applies_for_one_day_then_resumes() -> None:
+    risk = RiskOverlay(
+        vol_target=None,
+        max_leverage=1,
+        daily_loss_halt=0.05,
+    )
+
+    result = _risk_replay([0.0, -6.0, 0.0, 0.0], risk)
+
+    assert result["risk_halted"].tolist() == [False, False, True, False]
+    assert result["risk_multiplier"].iloc[2] == 0
+    assert result["only_scale"].iloc[2] == 0
+    assert result["risk_multiplier"].iloc[3] == pytest.approx(1)
+
+
+def test_var_trigger_scales_exposure_after_tail_loss() -> None:
+    risk = RiskOverlay(
+        vol_target=None,
+        lookback=20,
+        min_obs=20,
+        max_leverage=1,
+        var_level=0.95,
+        var_trigger_scale=0.5,
+    )
+    daily_pnl = [0.1 * (index % 4 - 1.5) for index in range(20)]
+    daily_pnl.extend([-10.0, 0.0])
+
+    result = _risk_replay(daily_pnl, risk)
+
+    assert result["var_breach"].iloc[21]
+    assert result["risk_multiplier"].iloc[21] == pytest.approx(0.5)
+
+
+def test_var_trigger_ignores_positive_returns_below_positive_var() -> None:
+    risk = RiskOverlay(
+        vol_target=None,
+        lookback=20,
+        min_obs=20,
+        max_leverage=1,
+        var_level=0.95,
+        var_trigger_scale=0.5,
+    )
+    result = _risk_replay([1.0] * 20 + [0.5, -2.0, 0.0], risk)
+
+    assert not result["var_breach"].iloc[21]
+    assert result["risk_multiplier"].iloc[21] == pytest.approx(1.0)
+    assert result["var_breach"].iloc[22]
+    assert result["risk_multiplier"].iloc[22] == pytest.approx(0.5)
+
+
+def test_cvar_target_uses_lower_quantile_tail_mean() -> None:
+    returns = [-0.04, -0.03, -0.02, -0.01, *([0.005] * 16)]
+    daily_pnl = [value * 100 for value in returns] + [0.0]
+    risk = RiskOverlay(
+        vol_target=None,
+        cvar_target=0.01,
+        lookback=20,
+        min_obs=20,
+        max_leverage=2,
+        var_level=0.8,
+    )
+    var = np.quantile(returns, 1 - risk.var_level, method="lower")
+    cvar = -np.mean(np.asarray(returns)[np.asarray(returns) <= var])
+
+    result = _risk_replay(daily_pnl, risk)
+
+    assert result["risk_base"].iloc[20] == pytest.approx(risk.cvar_target / cvar)
+
+
+def test_rebalance_band_controls_risk_multiplier_rebalances() -> None:
+    daily_pnl = [1.0, -1.0, 0.0, 0.0]
+    below_band = _risk_replay(
+        daily_pnl,
+        RiskOverlay(lookback=2, min_obs=2, rebalance_band=0.5),
+    )
+    above_band = _risk_replay(
+        daily_pnl,
+        RiskOverlay(lookback=2, min_obs=2, rebalance_band=0.1),
+    )
+
+    assert below_band["risk_base"].iloc[2] < 0.9
+    assert not below_band["rebalanced"].iloc[2]
+    assert below_band["risk_multiplier"].iloc[2] == pytest.approx(1.0)
+    assert above_band["rebalanced"].iloc[2]
+    assert above_band["risk_multiplier"].iloc[2] == pytest.approx(
+        above_band["risk_base"].iloc[2]
+    )
+
+
+@pytest.mark.parametrize(
+    "kwargs",
+    [
+        {"vol_target": 0},
+        {"vol_target": np.nan},
+        {"cvar_target": 0},
+        {"cvar_target": np.inf},
+        {"lookback": 1},
+        {"lookback": 2.5},
+        {"min_obs": 1},
+        {"lookback": 2, "min_obs": 3},
+        {"max_leverage": 0},
+        {"max_leverage": np.inf},
+        {"annualization": 0},
+        {"annualization": np.nan},
+        {"var_level": 0.5},
+        {"var_level": 1.0},
+        {"var_level": np.nan},
+        {"var_trigger_scale": 0},
+        {"var_trigger_scale": 1.1},
+        {"var_trigger_scale": np.nan},
+        {"drawdown_ladder": ((0.0, 0.5),)},
+        {"drawdown_ladder": ((1.0, 0.5),)},
+        {"drawdown_ladder": ((0.2, 0.5), (0.1, 0.2))},
+        {"drawdown_ladder": ((0.1, -0.1),)},
+        {"drawdown_ladder": ((0.1, 1.1),)},
+        {"drawdown_ladder": ((0.1, 0.5), (0.2, 0.7))},
+        {"drawdown_ladder": ((np.nan, 0.5),)},
+        {"drawdown_ladder": ((0.1, np.inf),)},
+        {"drawdown_ladder": ((0.1,),)},
+        {"daily_loss_halt": 0},
+        {"daily_loss_halt": 1.0},
+        {"daily_loss_halt": np.nan},
+        {"rebalance_band": -0.1},
+        {"rebalance_band": np.inf},
+    ],
+)
+def test_risk_overlay_rejects_invalid_settings(kwargs: dict) -> None:
+    with pytest.raises(ValueError):
+        RiskOverlay(**kwargs)
 
 
 def test_risk_parity_is_covariance_scale_invariant() -> None:

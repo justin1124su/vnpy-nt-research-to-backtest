@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, VecDeque};
 
 use nautilus_model::{
     enums::OrderSide,
@@ -576,6 +576,8 @@ fn cs_rank_standardize(day_ids: Vec<i64>, values: Vec<f64>) -> PyResult<Vec<f64>
     Ok(standardized)
 }
 
+type PortfolioRiskOutput = (Vec<f64>, Vec<f64>, Vec<f64>, Vec<bool>, Vec<bool>, Vec<f64>);
+
 type PortfolioReplayOutput = (
     Vec<f64>,
     Vec<f64>,
@@ -586,6 +588,7 @@ type PortfolioReplayOutput = (
     Vec<f64>,
     Vec<f64>,
     Vec<f64>,
+    PortfolioRiskOutput,
 );
 
 #[pyfunction]
@@ -612,6 +615,17 @@ fn replay_portfolio(
     slippage: f64,
     size: f64,
     daily_overlay: Vec<f64>,
+    risk_enabled: bool,
+    risk_base: Vec<f64>,
+    max_leverage: f64,
+    ladder_thresholds: Vec<f64>,
+    ladder_multipliers: Vec<f64>,
+    daily_loss_halt: Option<f64>,
+    var_trigger_scale: Option<f64>,
+    var_level: f64,
+    var_lookback: usize,
+    var_min_obs: usize,
+    rebalance_band: f64,
 ) -> PyResult<PortfolioReplayOutput> {
     let n_trades = trade_days.len();
     if n_sleeves == 0
@@ -639,6 +653,34 @@ fn replay_portfolio(
         || slippage < 0.0
         || size <= 0.0
         || drift_threshold.is_some_and(|value| !value.is_finite() || value < 0.0)
+        || (risk_enabled
+            && (risk_base.len() != n_days
+                || ladder_thresholds.len() != ladder_multipliers.len()
+                || !max_leverage.is_finite()
+                || max_leverage <= 0.0
+                || risk_base
+                    .iter()
+                    .any(|value| !value.is_finite() || *value < 0.0)
+                || ladder_thresholds
+                    .iter()
+                    .any(|value| !value.is_finite() || *value <= 0.0 || *value >= 1.0)
+                || ladder_thresholds.windows(2).any(|pair| pair[0] >= pair[1])
+                || ladder_multipliers
+                    .iter()
+                    .any(|value| !value.is_finite() || *value < 0.0 || *value > 1.0)
+                || ladder_multipliers.windows(2).any(|pair| pair[0] < pair[1])
+                || daily_loss_halt
+                    .is_some_and(|value| !value.is_finite() || value <= 0.0 || value >= 1.0)
+                || var_trigger_scale
+                    .is_some_and(|value| !value.is_finite() || value <= 0.0 || value > 1.0)
+                || !var_level.is_finite()
+                || var_level <= 0.5
+                || var_level >= 1.0
+                || var_lookback < 2
+                || var_min_obs < 2
+                || var_min_obs > var_lookback
+                || !rebalance_band.is_finite()
+                || rebalance_band < 0.0))
     {
         return Err(PyValueError::new_err("invalid sleeve replay dimensions"));
     }
@@ -704,17 +746,65 @@ fn replay_portfolio(
     let mut portfolio_positions = vec![0.0; n_symbols];
     let mut previous_closes = vec![f64::NAN; n_symbols];
     let mut trade_cursor = 0;
+    let mut risk_multiplier_output = Vec::with_capacity(n_days);
+    let mut risk_base_output = Vec::with_capacity(n_days);
+    let mut ladder_multiplier_output = Vec::with_capacity(n_days);
+    let mut risk_halted_output = Vec::with_capacity(n_days);
+    let mut var_breach_output = Vec::with_capacity(n_days);
+    let mut drawdown_output = Vec::with_capacity(n_days);
+    let mut m_applied = 1.0;
+    let mut ladder_step = 0;
+    let mut halt_next = false;
+    let mut var_breach_next = false;
+    let mut peak_equity = total_equity;
+    let mut risk_on_history = VecDeque::with_capacity(var_lookback);
 
     for day in 0..n_days {
-        let do_rebalance = schedule_rebalance[day] || drift_due || day == 0;
+        let equity_prev = total_equity;
+        let ladder_multiplier_today = if risk_enabled && ladder_step > 0 {
+            ladder_multipliers[ladder_step - 1]
+        } else {
+            1.0
+        };
+        let risk_halted_today = risk_enabled && halt_next;
+        let var_breach_today = risk_enabled && var_trigger_scale.is_some() && var_breach_next;
+        let mut multiplier = if risk_enabled {
+            risk_base[day]
+                * ladder_multiplier_today
+                * (if var_breach_today {
+                    var_trigger_scale.unwrap_or(1.0)
+                } else {
+                    1.0
+                })
+                * (if risk_halted_today { 0.0 } else { 1.0 })
+        } else {
+            1.0
+        };
+        if risk_enabled {
+            multiplier = multiplier.min(max_leverage);
+            if total_equity <= 0.0 {
+                multiplier = 0.0;
+            }
+        }
+        let risk_changed = risk_enabled
+            && ((m_applied == 0.0) != (multiplier == 0.0)
+                || (m_applied > 0.0 && (multiplier / m_applied - 1.0).abs() > rebalance_band));
+        let do_rebalance = schedule_rebalance[day] || drift_due || day == 0 || risk_changed;
         rebalance[day] = do_rebalance;
         let mut fills: BTreeMap<(i64, usize), NetFill> = BTreeMap::new();
 
         if do_rebalance {
+            if risk_enabled {
+                m_applied = multiplier;
+            }
             for sleeve in 0..n_sleeves {
                 let index = day * n_sleeves + sleeve;
                 let weight = target_weights[index];
-                let new_scale = weight * total_equity / base_capitals[sleeve];
+                let new_scale = if risk_enabled {
+                    weight * m_applied * total_equity / base_capitals[sleeve]
+                } else {
+                    weight * total_equity / base_capitals[sleeve]
+                };
                 let delta_scale = new_scale - current_scales[sleeve];
                 for symbol in 0..n_symbols {
                     let base_position = sleeve_positions[sleeve * n_symbols + symbol];
@@ -834,6 +924,69 @@ fn replay_portfolio(
                 .sum(),
         );
 
+        let drawdown_today = if risk_enabled {
+            let r_on = if equity_prev > 0.0 {
+                day_net_pnl / equity_prev
+            } else {
+                0.0
+            };
+            peak_equity = peak_equity.max(total_equity);
+            let drawdown = if peak_equity > 0.0 {
+                total_equity / peak_equity - 1.0
+            } else {
+                0.0
+            };
+            while ladder_step < ladder_thresholds.len()
+                && drawdown <= -ladder_thresholds[ladder_step] + 1e-12
+            {
+                ladder_step += 1;
+            }
+            if ladder_step > 0 && drawdown > -ladder_thresholds[ladder_step - 1] + 1e-12 {
+                ladder_step -= 1;
+            }
+            halt_next = daily_loss_halt.is_some_and(|limit| r_on <= -limit);
+
+            let mut next_var_breach = false;
+            if var_trigger_scale.is_some() && risk_on_history.len() >= var_min_obs {
+                let mut ordered_returns: Vec<f64> = risk_on_history.iter().copied().collect();
+                ordered_returns.sort_by(f64::total_cmp);
+                let quantile_index =
+                    ((ordered_returns.len() - 1) as f64 * (1.0 - var_level)).floor() as usize;
+                let var = ordered_returns[quantile_index];
+                let tail: Vec<f64> = ordered_returns
+                    .iter()
+                    .copied()
+                    .filter(|value| *value <= var)
+                    .collect();
+                let cvar = tail.iter().sum::<f64>() / tail.len() as f64;
+                let mut streak = if r_on < 0.0 { r_on } else { 0.0 };
+                if r_on < 0.0 {
+                    for previous_return in risk_on_history.iter().rev() {
+                        if *previous_return < 0.0 {
+                            streak += *previous_return;
+                        } else {
+                            break;
+                        }
+                    }
+                }
+                next_var_breach = (r_on < 0.0 && r_on < var) || (streak < 0.0 && streak < cvar);
+            }
+            var_breach_next = next_var_breach;
+            risk_on_history.push_back(r_on);
+            if risk_on_history.len() > var_lookback {
+                risk_on_history.pop_front();
+            }
+            drawdown
+        } else {
+            0.0
+        };
+        risk_multiplier_output.push(m_applied);
+        risk_base_output.push(risk_base[day]);
+        ladder_multiplier_output.push(ladder_multiplier_today);
+        risk_halted_output.push(risk_halted_today);
+        var_breach_output.push(var_breach_today);
+        drawdown_output.push(drawdown_today);
+
         let gross_assets: f64 = sleeve_assets.iter().sum();
         drift_due = drift_threshold.is_some_and(|threshold| {
             gross_assets != 0.0
@@ -861,6 +1014,14 @@ fn replay_portfolio(
         scales,
         actual_weights,
         contributions,
+        (
+            risk_multiplier_output,
+            risk_base_output,
+            ladder_multiplier_output,
+            risk_halted_output,
+            var_breach_output,
+            drawdown_output,
+        ),
     ))
 }
 

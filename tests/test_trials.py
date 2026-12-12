@@ -13,7 +13,7 @@ from vnpy.trader.object import BarData
 from vnpy_ctastrategy.backtesting import BacktestingEngine as VnpyCtaEngine
 from vnpy_nt.alpha import BacktestingEngine as AlphaBacktestingEngine
 from vnpy_nt.cta import BacktestingEngine as CtaBacktestingEngine
-from vnpy_nt.portfolio import PortfolioAllocator, Sleeve, SleeveResult
+from vnpy_nt.portfolio import PortfolioAllocator, RiskOverlay, Sleeve, SleeveResult
 from vnpy_nt.research import (
     LgbAlphaPipeline,
     LinearAlphaPipeline,
@@ -312,7 +312,11 @@ def test_portfolio_trial_records_sleeve_hypothesis_hash(tmp_path, monkeypatch) -
     )
     path = tmp_path / "trials.csv"
 
-    PortfolioAllocator([sleeve], schedule=None).run([bar], trials_log=path)
+    risk = RiskOverlay(vol_target=0.15, lookback=30, min_obs=10)
+    PortfolioAllocator([sleeve], schedule=None, risk=risk, min_periods=10).run(
+        [bar],
+        trials_log=path,
+    )
 
     row = read_trials(path).iloc[0]
     sleeve_hypotheses = {"only": "hypothesis-sha256"}
@@ -320,4 +324,7 @@ def test_portfolio_trial_records_sleeve_hypothesis_hash(tmp_path, monkeypatch) -
         json.dumps(sleeve_hypotheses, sort_keys=True).encode("utf-8")
     ).hexdigest()
     assert json.loads(row["params_json"])["sleeve_hypotheses"] == sleeve_hypotheses
+    assert json.loads(row["params_json"])["risk"]["vol_target"] == 0.15
+    assert json.loads(row["params_json"])["risk"]["lookback"] == 30
+    assert json.loads(row["params_json"])["min_periods"] == 10
     assert row["hypothesis_hash"] == expected_hash
