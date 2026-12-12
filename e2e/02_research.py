@@ -40,6 +40,11 @@ def snapshot(frame: pd.DataFrame, name: str, interval: str) -> tuple[pd.DataFram
 def holdout(frame: pd.DataFrame, name: str, interval: str) -> pd.DataFrame:
     lock_path = ROOT / "holdout" / f"{name}.lock.json"
     if lock_path.exists():
+        if not (ROOT / "holdout" / name).exists():
+            raise RuntimeError(
+                f"{lock_path.name} 沒有對應的封存資料；全新重跑前請先刪除 "
+                "holdout/、results/、snapshots/ 與 trials_log.csv"
+            )
         lock = json.loads(lock_path.read_text())
         boundary = pd.Timestamp(lock["holdout_start"])
         return frame.loc[pd.to_datetime(frame["ts"], utc=True) <= boundary].copy()

@@ -18,12 +18,14 @@ HYPOTHESES = {"alpha": ROOT / "hypotheses" / "XS-001.md", "cta": ROOT / "hypothe
 def main() -> None:
     summary = json.loads((ROOT / "results" / "research_summary.json").read_text())
     holdout_start = pd.Timestamp(summary["holdout"]["holdout_start"])
-    d1_research = lib.load_panel(ROOT / "data" / "1d")
-    d1_research = d1_research.loc[d1_research["ts"] <= holdout_start]
+    d1_all, _ = read_snapshot(ROOT / "snapshots" / "bars_1d")
+    h1_all, _ = read_snapshot(ROOT / "snapshots" / "bars_1h")
+    f_all, _ = read_snapshot(ROOT / "snapshots" / "funding")
+    for frame in (d1_all, h1_all, f_all):
+        frame["ts"] = pd.to_datetime(frame["ts"], utc=True).dt.as_unit("ns")
+    d1_research = d1_all.loc[d1_all["ts"] <= holdout_start]
     h1_hold, _ = read_snapshot(ROOT / "holdout" / "e2e_demo_1h")
     f_hold, _ = read_snapshot(ROOT / "holdout" / "e2e_demo_funding")
-    h1_all = lib.load_panel(ROOT / "data" / "1h")
-    f_all = lib.load_panel(ROOT / "data" / "funding")
     h1 = pd.concat([h1_all.loc[h1_all["ts"] <= holdout_start], h1_hold], ignore_index=True)
     funding = pd.concat([f_all.loc[f_all["ts"] <= holdout_start], f_hold], ignore_index=True)
     for frame in (h1, funding):
